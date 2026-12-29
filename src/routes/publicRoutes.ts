@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type NextFunction, type Response } from 'express';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db/index.ts';
@@ -17,10 +17,27 @@ import {
   websiteSettings,
 } from '../db/schema.ts';
 import { optionalAuth, type AuthRequest } from '../middleware/auth.ts';
+import {
+  getDemoCategories,
+  getDemoLocations,
+  isDemoModeEnabled,
+} from '../services/demoCatalog.ts';
 import { sendEmailNotification } from '../services/email.ts';
 import { enrichProperties } from './propertyHelpers.ts';
 
 export const publicRoutes = Router();
+
+async function optionalPublicAuth(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  if (isDemoModeEnabled()) {
+    next();
+    return;
+  }
+  await optionalAuth(req, res, next);
+}
 
 const inquirySchema = z.object({
   propertyId: z.coerce.number().int().positive().nullable().optional(),
@@ -34,6 +51,11 @@ const inquirySchema = z.object({
 });
 
 publicRoutes.get('/categories', async (_req, res) => {
+  if (isDemoModeEnabled()) {
+    res.json({ categories: getDemoCategories(), demoMode: true });
+    return;
+  }
+
   try {
     const cats = await db
       .select()
@@ -58,6 +80,11 @@ publicRoutes.get('/categories', async (_req, res) => {
 });
 
 publicRoutes.get('/locations', async (_req, res) => {
+  if (isDemoModeEnabled()) {
+    res.json({ locations: getDemoLocations(), demoMode: true });
+    return;
+  }
+
   try {
     const rows = await db.select().from(locations).orderBy(desc(locations.isPopular), asc(locations.city));
     const counts = await db
@@ -77,6 +104,11 @@ publicRoutes.get('/locations', async (_req, res) => {
 });
 
 publicRoutes.get('/amenities', async (_req, res) => {
+  if (isDemoModeEnabled()) {
+    res.json({ amenities: [], demoMode: true });
+    return;
+  }
+
   try {
     const rows = await db.select().from(amenities).orderBy(asc(amenities.groupName), asc(amenities.name));
     res.json({ amenities: rows });
@@ -87,6 +119,11 @@ publicRoutes.get('/amenities', async (_req, res) => {
 });
 
 publicRoutes.get('/agents', async (req, res) => {
+  if (isDemoModeEnabled()) {
+    res.json({ agents: [], demoMode: true });
+    return;
+  }
+
   try {
     const featuredOnly = req.query['featured'] === 'true';
     const whereClause = featuredOnly
@@ -118,7 +155,12 @@ publicRoutes.get('/agents', async (req, res) => {
   }
 });
 
-publicRoutes.get('/agents/:idOrSlug', optionalAuth, async (req: AuthRequest, res) => {
+publicRoutes.get('/agents/:idOrSlug', optionalPublicAuth, async (req: AuthRequest, res) => {
+  if (isDemoModeEnabled()) {
+    res.status(404).json({ error: 'Agent profile not found.' });
+    return;
+  }
+
   try {
     const param = req.params['idOrSlug'];
     const isNum = /^\d+$/.test(param);
@@ -161,6 +203,11 @@ publicRoutes.get('/agents/:idOrSlug', optionalAuth, async (req: AuthRequest, res
 });
 
 publicRoutes.get('/testimonials', async (_req, res) => {
+  if (isDemoModeEnabled()) {
+    res.json({ testimonials: [], demoMode: true });
+    return;
+  }
+
   try {
     const rows = await db
       .select()
@@ -175,6 +222,11 @@ publicRoutes.get('/testimonials', async (_req, res) => {
 });
 
 publicRoutes.get('/blog', async (_req, res) => {
+  if (isDemoModeEnabled()) {
+    res.json({ posts: [], demoMode: true });
+    return;
+  }
+
   try {
     const rows = await db
       .select()
@@ -189,6 +241,11 @@ publicRoutes.get('/blog', async (_req, res) => {
 });
 
 publicRoutes.get('/blog/:slug', async (req, res) => {
+  if (isDemoModeEnabled()) {
+    res.status(404).json({ error: 'Article not found.' });
+    return;
+  }
+
   try {
     const rows = await db
       .select()
@@ -208,6 +265,11 @@ publicRoutes.get('/blog/:slug', async (req, res) => {
 });
 
 publicRoutes.get('/settings/public', async (_req, res) => {
+  if (isDemoModeEnabled()) {
+    res.json({ settings: {}, demoMode: true });
+    return;
+  }
+
   try {
     const rows = await db
       .select()

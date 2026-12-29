@@ -17,6 +17,7 @@ import { uploadRoutes } from './src/routes/uploadRoutes.ts';
 import { userRoutes } from './src/routes/userRoutes.ts';
 import { escapeXml } from './src/utils/propertyMath.ts';
 import { validateAdminMfaConfiguration } from './src/services/adminMfaCrypto.ts';
+import { getDemoPropertySlugs, isDemoModeEnabled } from './src/services/demoCatalog.ts';
 
 export const app = express();
 const PORT = Number(process.env['PORT'] || 3000);
@@ -125,7 +126,7 @@ app.use('/api/uploads', uploadLimiter);
 // Lazy idempotent seed triggered only on first API request (no eager boot DB probe)
 let seedPromise: Promise<{ seeded: boolean }> | null = null;
 app.use('/api', async (req, _res, next) => {
-  if (/^\/api\/health\/?(?:\?.*)?$/.test(req.originalUrl)) {
+  if (isDemoModeEnabled() || /^\/api\/health\/?(?:\?.*)?$/.test(req.originalUrl)) {
     next();
     return;
   }
@@ -167,35 +168,44 @@ app.get('/sitemap.xml', async (req, res) => {
     { loc: `${baseUrl}/contact` },
   ];
 
-  try {
-    const [propRows, agentRows, postRows] = await Promise.all([
-      db
-        .select({ slug: properties.slug, updatedAt: properties.updatedAt })
-        .from(properties)
-        .where(inArray(properties.status, ['active', 'approved']))
-        .limit(500),
-      db
-        .select({ slug: agents.slug, updatedAt: agents.updatedAt })
-        .from(agents)
-        .where(eq(agents.status, 'active'))
-        .limit(200),
-      db
-        .select({ slug: blogPosts.slug, updatedAt: blogPosts.updatedAt })
-        .from(blogPosts)
-        .where(eq(blogPosts.status, 'published'))
-        .limit(200),
-    ]);
-    for (const p of propRows) {
-      urls.push({ loc: `${baseUrl}/properties/${encodeURIComponent(p.slug)}`, lastmod: p.updatedAt.toISOString().slice(0, 10) });
+  if (isDemoModeEnabled()) {
+    for (const property of getDemoPropertySlugs()) {
+      urls.push({
+        loc: `${baseUrl}/properties/${encodeURIComponent(property.slug)}`,
+        lastmod: property.updatedAt.slice(0, 10),
+      });
     }
-    for (const a of agentRows) {
-      urls.push({ loc: `${baseUrl}/agents/${encodeURIComponent(a.slug)}`, lastmod: a.updatedAt.toISOString().slice(0, 10) });
+  } else {
+    try {
+      const [propRows, agentRows, postRows] = await Promise.all([
+        db
+          .select({ slug: properties.slug, updatedAt: properties.updatedAt })
+          .from(properties)
+          .where(inArray(properties.status, ['active', 'approved']))
+          .limit(500),
+        db
+          .select({ slug: agents.slug, updatedAt: agents.updatedAt })
+          .from(agents)
+          .where(eq(agents.status, 'active'))
+          .limit(200),
+        db
+          .select({ slug: blogPosts.slug, updatedAt: blogPosts.updatedAt })
+          .from(blogPosts)
+          .where(eq(blogPosts.status, 'published'))
+          .limit(200),
+      ]);
+      for (const p of propRows) {
+        urls.push({ loc: `${baseUrl}/properties/${encodeURIComponent(p.slug)}`, lastmod: p.updatedAt.toISOString().slice(0, 10) });
+      }
+      for (const a of agentRows) {
+        urls.push({ loc: `${baseUrl}/agents/${encodeURIComponent(a.slug)}`, lastmod: a.updatedAt.toISOString().slice(0, 10) });
+      }
+      for (const b of postRows) {
+        urls.push({ loc: `${baseUrl}/blog/${encodeURIComponent(b.slug)}`, lastmod: b.updatedAt.toISOString().slice(0, 10) });
+      }
+    } catch (err) {
+      console.error('Dynamic sitemap query fallback:', err);
     }
-    for (const b of postRows) {
-      urls.push({ loc: `${baseUrl}/blog/${encodeURIComponent(b.slug)}`, lastmod: b.updatedAt.toISOString().slice(0, 10) });
-    }
-  } catch (err) {
-    console.error('Dynamic sitemap query fallback:', err);
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

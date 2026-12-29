@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type NextFunction, type Response } from 'express';
 import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db/index.ts';
@@ -17,6 +17,13 @@ import {
 import { optionalAuth, requireAuth, type AuthRequest } from '../middleware/auth.ts';
 import { requireAdminMfa } from '../middleware/adminMfa.ts';
 import { logAuditEvent } from '../services/audit.ts';
+import {
+  getDemoProperty,
+  getDemoProperties,
+  getFeaturedDemoProperties,
+  getSimilarDemoProperties,
+  isDemoModeEnabled,
+} from '../services/demoCatalog.ts';
 import { escapeLikePattern, parsePositiveIntId, slugify } from '../utils/propertyMath.ts';
 import {
   createPropertySchema,
@@ -26,7 +33,24 @@ import {
 
 export const propertyRoutes = Router();
 
-propertyRoutes.get('/properties/featured', optionalAuth, async (req: AuthRequest, res) => {
+async function optionalPublicAuth(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  if (isDemoModeEnabled()) {
+    next();
+    return;
+  }
+  await optionalAuth(req, res, next);
+}
+
+propertyRoutes.get('/properties/featured', optionalPublicAuth, async (req: AuthRequest, res) => {
+  if (isDemoModeEnabled()) {
+    res.json(getFeaturedDemoProperties(req.query['limit']));
+    return;
+  }
+
   try {
     const limit = Math.min(12, Math.max(1, Number(req.query['limit'] || 6)));
     const rows = await db
@@ -44,7 +68,12 @@ propertyRoutes.get('/properties/featured', optionalAuth, async (req: AuthRequest
   }
 });
 
-propertyRoutes.get('/properties', optionalAuth, async (req: AuthRequest, res) => {
+propertyRoutes.get('/properties', optionalPublicAuth, async (req: AuthRequest, res) => {
+  if (isDemoModeEnabled()) {
+    res.json(getDemoProperties(req.query));
+    return;
+  }
+
   try {
     const q = String(req.query['q'] || '').trim();
     const listingType = String(req.query['listingType'] || '').trim();
@@ -183,7 +212,22 @@ propertyRoutes.get('/properties', optionalAuth, async (req: AuthRequest, res) =>
   }
 });
 
-propertyRoutes.get('/properties/:idOrSlug', optionalAuth, requireAdminMfa, async (req: AuthRequest, res) => {
+propertyRoutes.get('/properties/:idOrSlug', optionalPublicAuth, requireAdminMfa, async (req: AuthRequest, res) => {
+  if (isDemoModeEnabled()) {
+    const property = getDemoProperty(req.params['idOrSlug']);
+    if (!property) {
+      res.status(404).json({ error: 'Property not found.' });
+      return;
+    }
+    res.json({
+      property,
+      similar: getSimilarDemoProperties(property),
+      reviews: [],
+      demoMode: true,
+    });
+    return;
+  }
+
   try {
     const param = req.params['idOrSlug'];
     const isNum = /^\d+$/.test(param);

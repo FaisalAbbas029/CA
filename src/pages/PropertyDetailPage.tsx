@@ -192,6 +192,10 @@ export function PropertyDetailPage() {
 
   const handleInquiry = async (e: FormEvent) => {
     e.preventDefault();
+    if (property.isDemo) {
+      notify('Inquiries are disabled for demonstration listings.', 'info');
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await optionalAuthFetch('/api/inquiries', {
@@ -223,6 +227,10 @@ export function PropertyDetailPage() {
 
   const handleReview = async (e: FormEvent) => {
     e.preventDefault();
+    if (property.isDemo) {
+      notify('Reviews are disabled for demonstration listings.', 'info');
+      return;
+    }
     if (!user) {
       notify('Please sign in to submit a review.', 'info');
       return;
@@ -258,6 +266,7 @@ export function PropertyDetailPage() {
   };
 
   const handleFav = async () => {
+    if (property.isDemo) return;
     setHeartPulse(true);
     window.setTimeout(() => setHeartPulse(false), 380);
     const next = await toggleFavorite(property.id, Boolean(property.isFavorited));
@@ -265,12 +274,19 @@ export function PropertyDetailPage() {
   };
 
   const handleCmp = async () => {
+    if (property.isDemo) return;
     const next = await toggleCompare(property.id, Boolean(property.isCompared));
     if (next !== null) setProperty({ ...property, isCompared: next });
   };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {property.isDemo && (
+        <div className="mb-5 rounded-md border border-[#C9A227]/40 bg-[#F8F8F6] px-4 py-3 text-sm text-[#111111]" role="note">
+          <span className="font-bold text-[#8C6D11]">Demonstration listing.</span>{' '}
+          This fictional property is not verified or available inventory. Inquiries, reviews, favorites, and comparisons are disabled.
+        </div>
+      )}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/properties"
@@ -289,22 +305,26 @@ export function PropertyDetailPage() {
           <button
             type="button"
             onClick={handleCmp}
+            disabled={property.isDemo}
+            title={property.isDemo ? 'Comparison is disabled for demo listings.' : undefined}
             className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
               property.isCompared
                 ? 'border-[#111111] bg-[#111111] text-white'
                 : 'border-[#EAEAEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F8F8F6]'
-            }`}
+            } ${property.isDemo ? 'cursor-not-allowed opacity-50' : ''}`}
           >
             <ArrowLeftRight className="h-3.5 w-3.5" /> {property.isCompared ? 'Comparing' : 'Compare'}
           </button>
           <button
             type="button"
             onClick={handleFav}
+            disabled={property.isDemo}
+            title={property.isDemo ? 'Favorites are disabled for demo listings.' : undefined}
             className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               property.isFavorited
                 ? 'border-[#C9A227] bg-[#C9A227]/12 text-[#8C6D11]'
                 : 'border-[#EAEAEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F8F8F6]'
-            }`}
+            } ${property.isDemo ? 'cursor-not-allowed opacity-50' : ''}`}
           >
             <Heart className={`h-3.5 w-3.5 ${property.isFavorited ? 'fill-[#C9A227] text-[#C9A227]' : ''} ${heartPulse ? 'anim-heart-pop' : ''}`} />
             {property.isFavorited ? 'Saved' : 'Save'}
@@ -501,7 +521,7 @@ export function PropertyDetailPage() {
           {/* Mortgage Calculator */}
           {property.listingType !== 'rent' && (
             <Reveal>
-              <MortgageCalculator initialPrice={Number(property.price)} />
+              <MortgageCalculator initialPrice={Number(property.price)} currency={property.currency} />
             </Reveal>
           )}
 
@@ -528,7 +548,7 @@ export function PropertyDetailPage() {
               )}
             </div>
 
-            {user && (
+            {user && !property.isDemo && (
               <form onSubmit={handleReview} className="mt-6 border-t border-[#EAEAEA] pt-5 space-y-3">
                 <h3 className="text-sm font-bold text-[#111111]">Leave a Review</h3>
                 <div className="flex items-center gap-2">
@@ -582,10 +602,12 @@ export function PropertyDetailPage() {
                 )}
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[#111111] truncate">
-                    {property.agentName || property.contactName || 'CHAUDHAR AZHAR UNIPESSOAL LDA'}
+                    {property.isDemo
+                      ? 'Demonstration listing'
+                      : property.agentName || property.contactName || 'CHAUDHAR AZHAR UNIPESSOAL LDA'}
                   </p>
                   <p className="text-xs text-[#777777] truncate">
-                    {property.agentDesignation || 'Listing Advisor'}
+                    {property.isDemo ? 'No advisor assigned' : property.agentDesignation || 'Listing Advisor'}
                   </p>
                   {property.agentVerified && (
                     <p className="mt-0.5 text-xs font-medium text-[#219653]">Verified Advisor</p>
@@ -616,7 +638,11 @@ export function PropertyDetailPage() {
 
               <div className="mt-6">
                 <h2 className="text-base font-bold text-[#111111]">Send Property Inquiry</h2>
-                {inqSent ? (
+                {property.isDemo ? (
+                  <p className="mt-3 rounded-md border border-[#EAEAEA] bg-[#F8F8F6] p-4 text-sm text-[#777777]">
+                    Inquiries are disabled for fictional demonstration listings.
+                  </p>
+                ) : inqSent ? (
                   <div className="anim-fade-up mt-3 rounded-md border border-[#219653]/30 bg-[#219653]/5 p-4 text-sm text-[#111111]">
                     Thank you! Your inquiry has been saved and routed to the advisor.
                     <button

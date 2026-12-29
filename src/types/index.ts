@@ -128,6 +128,7 @@ export interface PropertySummary {
   isFavorited?: boolean;
   isCompared?: boolean;
   favoritesCount?: number;
+  isDemo?: boolean;
 }
 
 export interface ReviewItem {

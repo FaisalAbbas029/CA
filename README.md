@@ -22,6 +22,14 @@ npm run lint     # Runs TypeScript type checking
 
 Schema lives in `src/db/schema.ts` (23 normalized PostgreSQL tables via Drizzle ORM). Seeding runs lazily and idempotently on first API request (`src/db/seed.ts`).
 
+### Temporary, read-only property demonstration
+
+Set `DEMO_MODE=true` in the deployment environment to serve the clearly fictional catalog in `src/services/demoCatalog.ts` instead of database-backed public property, category, and location reads. The catalog contains sample Lisbon-area listings and uses image assets bundled with the project; it does not add, update, or delete database records. There is no automatic fallback when PostgreSQL fails.
+
+When demo mode is enabled, public listing search, category/location filters, featured results, pagination, property details, and the sitemap use the fixture catalog without querying PostgreSQL or running the lazy seed. Demo listings are marked in the UI; inquiries, reviews, favorites, comparisons, and saved alerts are disabled for those samples. Agents, testimonials, and blog results are returned as empty demo collections rather than fabricated identities or client feedback. Admin and authenticated write APIs remain separate and retain their existing server-side authentication/MFA protections.
+
+To enable the temporary demo on Vercel, add `DEMO_MODE` with value `true` to the **Production** environment and redeploy. To restore database-backed public reads later, remove the variable or set it to `false`, then redeploy. Configure Preview separately if preview deployments should also use the demo. Do not enable demo mode as a workaround for a database failure unless the site is intentionally being presented as a demonstration.
+
 ### Admin two-factor authentication
 
 Admin and super-admin access requires a Firebase-verified identity, an active database role, and a server-verified TOTP session. The migration adds only MFA/bootstrap columns to `public.users`; it does not drop tables or rewrite listing/content tables. Its column types/defaults match `src/db/schema.ts`. It fails if `public.users` is absent, runs transactionally, and aborts rather than waiting more than five seconds for a table lock.
@@ -154,6 +162,7 @@ See `.env.example` for placeholder configuration variables:
 - `INITIAL_ADMIN_EMAIL`: One-time initial `super_admin` bootstrap email; must be Firebase-verified. Existing production users require explicit, audited role provisioning.
 - `ADMIN_MFA_ENCRYPTION_KEY`, `ADMIN_MFA_SESSION_KEY`: Required independent base64-encoded 32-byte keys in production.
 - `ADMIN_MFA_ISSUER`: Optional issuer label for authenticator apps.
+- `DEMO_MODE`: Optional explicit switch for the temporary, read-only sample property catalog; defaults to database-backed routes when unset or `false`.
 - `GOOGLE_APPLICATION_CREDENTIALS`: Optional absolute path to a securely mounted Firebase Admin service-account credential outside Google Cloud; prefer an attached runtime identity on Google Cloud.
 - `DB_ADMIN_CONNECTION_URI`: Operator-shell-only PostgreSQL connection URI for the documented manual migration; do not add it to application runtime configuration.
 

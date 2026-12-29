@@ -2,7 +2,13 @@ import { useMemo, useState } from 'react';
 import { Calculator } from 'lucide-react';
 import { calculateMortgage, formatCurrency } from '../utils/propertyMath';
 
-export function MortgageCalculator({ initialPrice }: { initialPrice: number }) {
+export function MortgageCalculator({
+  initialPrice,
+  currency = 'USD',
+}: {
+  initialPrice: number;
+  currency?: string;
+}) {
   const [price, setPrice] = useState(Math.round(initialPrice) || 500000);
   const [downPct, setDownPct] = useState(20);
   const [rate, setRate] = useState(6.25);
@@ -25,7 +31,7 @@ export function MortgageCalculator({ initialPrice }: { initialPrice: number }) {
 
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block">
-          <span className="text-xs font-semibold text-[#111111]">Property Price (USD)</span>
+          <span className="text-xs font-semibold text-[#111111]">Property Price ({currency})</span>
           <input
             type="number"
             min={0}
@@ -79,25 +85,25 @@ export function MortgageCalculator({ initialPrice }: { initialPrice: number }) {
         <div>
           <p className="text-xs text-[#777777]">Est. Monthly Payment</p>
           <p className="mt-1 text-xl sm:text-2xl font-extrabold text-[#111111] tabular-nums break-words">
-            {formatCurrency(result.monthlyPayment)}
+            {formatCurrency(result.monthlyPayment, currency)}
           </p>
         </div>
         <div>
           <p className="text-xs text-[#777777]">Down Payment</p>
           <p className="mt-1 text-base font-bold text-[#111111] tabular-nums">
-            {formatCurrency(result.downPaymentAmount)}
+            {formatCurrency(result.downPaymentAmount, currency)}
           </p>
         </div>
         <div>
           <p className="text-xs text-[#777777]">Loan Principal</p>
           <p className="mt-1 text-base font-bold text-[#111111] tabular-nums">
-            {formatCurrency(result.loanAmount)}
+            {formatCurrency(result.loanAmount, currency)}
           </p>
         </div>
         <div>
           <p className="text-xs text-[#777777]">Total Interest</p>
           <p className="mt-1 text-base font-bold text-[#111111] tabular-nums">
-            {formatCurrency(result.totalInterest)}
+            {formatCurrency(result.totalInterest, currency)}
           </p>
         </div>
       </div>

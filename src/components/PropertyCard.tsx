@@ -21,6 +21,7 @@ export function PropertyCard({ property, view = 'grid', onStatusChange }: Proper
   const handleFavorite = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (property.isDemo) return;
     const res = await toggleFavorite(property.id, favorited);
     if (res !== null) {
       setFavorited(res);
@@ -33,6 +34,7 @@ export function PropertyCard({ property, view = 'grid', onStatusChange }: Proper
   const handleCompare = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (property.isDemo) return;
     const res = await toggleCompare(property.id, compared);
     if (res !== null) {
       setCompared(res);
@@ -58,7 +60,7 @@ export function PropertyCard({ property, view = 'grid', onStatusChange }: Proper
             className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
           <span className="anim-fade-in absolute left-3 top-3 rounded-sm bg-[#111111]/92 px-2.5 py-1 text-xs font-semibold text-[#E4C76B] backdrop-blur-xs">
-            {statusLabel(property.listingType)}
+            {property.isDemo ? `DEMO · ${statusLabel(property.listingType)}` : statusLabel(property.listingType)}
           </span>
         </Link>
 
@@ -123,8 +125,12 @@ export function PropertyCard({ property, view = 'grid', onStatusChange }: Proper
               <button
                 type="button"
                 onClick={handleCompare}
+                disabled={property.isDemo}
+                title={property.isDemo ? 'Comparison is disabled for demo listings.' : undefined}
                 aria-label={`Compare ${property.title}`}
-                className={`flex h-9 w-9 items-center justify-center rounded-md border cursor-pointer ${
+                className={`flex h-9 w-9 items-center justify-center rounded-md border ${
+                  property.isDemo ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+                } ${
                   compared
                     ? 'border-[#111111] bg-[#111111] text-[#E4C76B]'
                     : 'border-[#EAEAEA] text-[#777777] hover:border-[#111111] hover:text-[#111111]'
@@ -135,8 +141,12 @@ export function PropertyCard({ property, view = 'grid', onStatusChange }: Proper
               <button
                 type="button"
                 onClick={handleFavorite}
+                disabled={property.isDemo}
+                title={property.isDemo ? 'Favorites are disabled for demo listings.' : undefined}
                 aria-label={`${favorited ? 'Remove' : 'Save'} ${property.title} ${favorited ? 'from' : 'to'} favorites`}
-                className={`flex h-9 w-9 items-center justify-center rounded-md border cursor-pointer ${
+                className={`flex h-9 w-9 items-center justify-center rounded-md border ${
+                  property.isDemo ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+                } ${
                   favorited
                     ? 'border-[#C9A227] bg-[#C9A227]/12 text-[#C9A227]'
                     : 'border-[#EAEAEA] text-[#777777] hover:border-[#C9A227] hover:text-[#C9A227]'
@@ -169,14 +179,18 @@ export function PropertyCard({ property, view = 'grid', onStatusChange }: Proper
           />
         </Link>
         <span className="anim-fade-in absolute left-3 top-3 rounded-sm bg-[#111111]/92 px-2.5 py-1 text-xs font-semibold text-[#E4C76B] backdrop-blur-xs">
-          {statusLabel(property.listingType)}
+          {property.isDemo ? `DEMO · ${statusLabel(property.listingType)}` : statusLabel(property.listingType)}
         </span>
         <div className="absolute right-3 top-3 flex items-center gap-1.5">
           <button
             type="button"
             onClick={handleCompare}
+            disabled={property.isDemo}
+            title={property.isDemo ? 'Comparison is disabled for demo listings.' : undefined}
             aria-label={`Compare ${property.title}`}
-            className={`flex h-9 w-9 items-center justify-center rounded-sm bg-[#FFFFFF]/95 shadow-xs cursor-pointer hover:scale-105 ${
+            className={`flex h-9 w-9 items-center justify-center rounded-sm bg-[#FFFFFF]/95 shadow-xs ${
+              property.isDemo ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:scale-105'
+            } ${
               compared ? 'text-[#8C6D11]' : 'text-[#111111] hover:text-[#8C6D11]'
             }`}
           >
@@ -185,8 +199,12 @@ export function PropertyCard({ property, view = 'grid', onStatusChange }: Proper
           <button
             type="button"
             onClick={handleFavorite}
+            disabled={property.isDemo}
+            title={property.isDemo ? 'Favorites are disabled for demo listings.' : undefined}
             aria-label={`${favorited ? 'Remove' : 'Save'} ${property.title} ${favorited ? 'from' : 'to'} favorites`}
-            className={`flex h-9 w-9 items-center justify-center rounded-sm bg-[#FFFFFF]/95 shadow-xs cursor-pointer hover:scale-105 ${
+            className={`flex h-9 w-9 items-center justify-center rounded-sm bg-[#FFFFFF]/95 shadow-xs ${
+              property.isDemo ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:scale-105'
+            } ${
               favorited ? 'text-[#C9A227]' : 'text-[#111111] hover:text-[#C9A227]'
             }`}
           >

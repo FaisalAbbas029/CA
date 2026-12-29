@@ -8,7 +8,7 @@ import { PropertyCardSkeleton } from '../components/Motion';
 import { useAuth } from '../context/AuthContext';
 import { authFetch, optionalAuthFetch } from '../lib/firebase';
 import type { LocationItem, PropertyCategory, PropertySummary } from '../types';
-import { statusLabel } from '../utils/propertyMath';
+import { formatCurrency, statusLabel } from '../utils/propertyMath';
 import { useSeoMeta } from '../utils/seo';
 
 export function PropertiesPage() {
@@ -20,6 +20,7 @@ export function PropertiesPage() {
   const [locations, setLocations] = useState<LocationItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const [demoMode, setDemoMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<'grid' | 'list' | 'map'>('grid');
@@ -65,7 +66,9 @@ export function PropertiesPage() {
 
   useSeoMeta({
     title: pageHeading,
-    description: `Browse ${total} verified ${listingType ? listingType : 'residential and commercial'} property listings with CHAUDHAR AZHAR UNIPESSOAL LDA.`,
+    description: demoMode
+      ? `Browse ${total} fictional sample properties in the CHAUDHAR AZHAR UNIPESSOAL LDA demonstration catalog.`
+      : `Browse ${total} ${listingType ? listingType : 'residential and commercial'} property listings with CHAUDHAR AZHAR UNIPESSOAL LDA.`,
   });
 
   const locationSuggestions = useMemo(() => {
@@ -92,12 +95,12 @@ export function PropertiesPage() {
       const label = loc ? (loc.neighborhood ? `${loc.neighborhood}, ${loc.city}` : loc.city) : location;
       chips.push({ key: 'location', label: `Location: ${label}` });
     }
-    if (minPrice) chips.push({ key: 'minPrice', label: `Min $${Number(minPrice).toLocaleString()}` });
-    if (maxPrice) chips.push({ key: 'maxPrice', label: `Max $${Number(maxPrice).toLocaleString()}` });
+    if (minPrice) chips.push({ key: 'minPrice', label: `Min ${formatCurrency(minPrice, demoMode ? 'EUR' : 'USD')}` });
+    if (maxPrice) chips.push({ key: 'maxPrice', label: `Max ${formatCurrency(maxPrice, demoMode ? 'EUR' : 'USD')}` });
     if (bedrooms) chips.push({ key: 'bedrooms', label: `${bedrooms}+ Beds` });
     if (bathrooms) chips.push({ key: 'bathrooms', label: `${bathrooms}+ Baths` });
-    if (minArea) chips.push({ key: 'minArea', label: `Min ${Number(minArea).toLocaleString()} sq ft` });
-    if (maxArea) chips.push({ key: 'maxArea', label: `Max ${Number(maxArea).toLocaleString()} sq ft` });
+    if (minArea) chips.push({ key: 'minArea', label: `Min ${Number(minArea).toLocaleString()} ${demoMode ? 'm²' : 'sq ft'}` });
+    if (maxArea) chips.push({ key: 'maxArea', label: `Max ${Number(maxArea).toLocaleString()} ${demoMode ? 'm²' : 'sq ft'}` });
     if (furnishing) chips.push({ key: 'furnishing', label: statusLabel(furnishing) });
     if (verified) chips.push({ key: 'verified', label: 'Verified Only' });
     if (featured) chips.push({ key: 'featured', label: 'Featured Only' });
@@ -115,6 +118,7 @@ export function PropertiesPage() {
     bathrooms,
     minArea,
     maxArea,
+    demoMode,
     furnishing,
     verified,
     featured,
@@ -143,6 +147,7 @@ export function PropertiesPage() {
       setProperties(data.properties || []);
       setTotal(data.total ?? 0);
       setTotalPages(data.totalPages ?? 1);
+      setDemoMode(data.demoMode === true);
     } catch {
       setError('Unable to load property listings right now. Please try again.');
     } finally {
@@ -168,6 +173,10 @@ export function PropertiesPage() {
   }, [showFiltersMobile]);
 
   const handleSaveAlert = async () => {
+    if (demoMode) {
+      notify('Search alerts are disabled in the demonstration catalog.', 'info');
+      return;
+    }
     if (!user) {
       notify('Please sign in to save property alerts.', 'info');
       return;
@@ -323,7 +332,9 @@ export function PropertiesPage() {
       </div>
 
       <div>
-        <span className="block text-xs font-semibold text-[#111111]">Price Range (USD)</span>
+        <span className="block text-xs font-semibold text-[#111111]">
+          Price Range{demoMode ? ' (EUR)' : ''}
+        </span>
         <div className="mt-1.5 grid grid-cols-2 gap-2">
           <input
             type="number"
@@ -382,7 +393,9 @@ export function PropertiesPage() {
       </div>
 
       <div>
-        <span className="block text-xs font-semibold text-[#111111]">Area (sq ft)</span>
+        <span className="block text-xs font-semibold text-[#111111]">
+          Area{demoMode ? ' (m²)' : ''}
+        </span>
         <div className="mt-1.5 grid grid-cols-2 gap-2">
           <input
             type="number"
@@ -446,9 +459,13 @@ export function PropertiesPage() {
       <button
         type="button"
         onClick={handleSaveAlert}
-        className="flex w-full items-center justify-center gap-2 rounded-md border border-[#111111] px-3 py-2 text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
+        disabled={demoMode}
+        title={demoMode ? 'Search alerts are disabled in demo mode.' : undefined}
+        className={`flex w-full items-center justify-center gap-2 rounded-md border border-[#111111] px-3 py-2 text-xs font-semibold text-[#111111] transition-colors ${
+          demoMode ? 'cursor-not-allowed opacity-50' : 'hover:bg-[#111111] hover:text-white cursor-pointer'
+        }`}
       >
-        <BellPlus className="h-4 w-4" /> Save Search Alert
+        <BellPlus className="h-4 w-4" /> {demoMode ? 'Alerts disabled in demo' : 'Save Search Alert'}
       </button>
     </div>
   );
@@ -529,6 +546,13 @@ export function PropertiesPage() {
           </div>
         </div>
       </div>
+
+      {demoMode && (
+        <div className="mt-5 rounded-md border border-[#C9A227]/40 bg-[#F8F8F6] px-4 py-3 text-sm text-[#111111]" role="note">
+          <span className="font-bold text-[#8C6D11]">Demonstration catalog.</span>{' '}
+          These fictional sample listings are not available inventory. Search and filters are active; saved alerts are disabled.
+        </div>
+      )}
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Desktop Sidebar */}

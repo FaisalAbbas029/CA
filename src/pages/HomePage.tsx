@@ -627,6 +627,7 @@ export function HomePage() {
       </section>
 
       {/* 6. Featured Advisors (Demonstration Profiles) */}
+      {agents.length > 0 && (
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -688,6 +689,7 @@ export function HomePage() {
           ))}
         </div>
       </section>
+      )}
 
       {/* 7. How It Works */}
       <section className="border-y border-[#EAEAEA] bg-[#FFFFFF]">
