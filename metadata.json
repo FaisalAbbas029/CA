@@ -1,0 +1,6 @@
+{
+  "name": "CHAUDHAR AZHAR UNIPESSOAL LDA",
+  "description": "Real estate marketplace for CHAUDHAR AZHAR UNIPESSOAL LDA featuring residential and commercial property sales, rentals, property management, inquiries, and administration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

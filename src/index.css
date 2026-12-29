@@ -1,0 +1,348 @@
+@import "tailwindcss";
+
+@theme {
+  --color-luxury-black: #111111;
+  --color-charcoal: #252525;
+  --color-gold: #C9A227;
+  --color-gold-hover: #B08D1E;
+  --color-gold-light: #E4C76B;
+  --color-gold-ink: #8C6D11;
+  --color-canvas: #F8F8F6;
+  --color-surface: #FFFFFF;
+  --color-ink: #111111;
+  --color-muted: #777777;
+  --color-line: #EAEAEA;
+  --color-success: #219653;
+  --color-danger: #DC3545;
+
+  --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F8F8F6;
+    color: #111111;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    min-width: 0;
+  }
+
+  img, svg, video {
+    max-width: 100%;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+    transition-duration: 220ms;
+    transition-timing-function: var(--ease-luxury);
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  input, select, textarea {
+    max-width: 100%;
+    transition: border-color 200ms var(--ease-luxury), box-shadow 200ms var(--ease-luxury), background-color 200ms var(--ease-luxury);
+  }
+
+  input:focus-visible, select:focus-visible, textarea:focus-visible {
+    box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.18);
+  }
+}
+
+/* Luxury Motion Keyframes (GPU-composited transform & opacity only) */
+@keyframes caHeroZoom {
+  0% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes caFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes caFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes caSlideLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes caSlideDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes caHeartPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.28); }
+  65% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+@keyframes caShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes caToastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes caLightboxIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.anim-hero-zoom {
+  animation: caHeroZoom 1.8s var(--ease-luxury) both;
+}
+
+.anim-fade-up {
+  animation: caFadeUp 0.65s var(--ease-luxury) both;
+}
+
+.anim-fade-in {
+  animation: caFadeIn 0.45s var(--ease-luxury) both;
+}
+
+.anim-slide-left {
+  animation: caSlideLeft 0.72s var(--ease-luxury) both;
+}
+
+.anim-slide-down {
+  animation: caSlideDown 0.28s var(--ease-luxury) both;
+}
+
+.anim-heart-pop {
+  animation: caHeartPop 0.38s var(--ease-luxury);
+}
+
+.anim-toast-in {
+  animation: caToastIn 0.32s var(--ease-luxury) both;
+}
+
+.anim-lightbox-in {
+  animation: caLightboxIn 0.28s var(--ease-luxury) both;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #F1F1ED 25%, #FAF9F6 50%, #F1F1ED 75%);
+  background-size: 200% 100%;
+  animation: caShimmer 1.4s ease-in-out infinite;
+}
+
+/* Elegant animated gold underline for nav links */
+.nav-link-underline {
+  position: relative;
+}
+
+.nav-link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 1.5px;
+  width: 100%;
+  background-color: #C9A227;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 280ms var(--ease-luxury);
+}
+
+.nav-link-underline:hover::after,
+.nav-link-underline:focus-visible::after,
+.nav-link-underline[aria-current="page"]::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+@keyframes caScaleIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.anim-scale-in {
+  animation: caScaleIn 0.34s var(--ease-luxury) both;
+}
+
+/* Cinematic Hero Slider Ken Burns & Progress Indicator (GPU-composited only) */
+@keyframes heroKbZoomIn {
+  0% { transform: scale(1.0) translate3d(0, 0, 0); }
+  100% { transform: scale(1.08) translate3d(-0.6%, -0.4%, 0); }
+}
+
+@keyframes heroKbZoomOut {
+  0% { transform: scale(1.09) translate3d(-0.5%, 0.4%, 0); }
+  100% { transform: scale(1.01) translate3d(0, 0, 0); }
+}
+
+@keyframes heroKbPanLeft {
+  0% { transform: scale(1.06) translate3d(1.1%, -0.3%, 0); }
+  100% { transform: scale(1.08) translate3d(-1.0%, 0.2%, 0); }
+}
+
+@keyframes heroKbPanRight {
+  0% { transform: scale(1.06) translate3d(-1.1%, 0.2%, 0); }
+  100% { transform: scale(1.08) translate3d(1.0%, -0.2%, 0); }
+}
+
+@keyframes heroKbZoomInMobile {
+  0% { transform: scale(1.0) translate3d(0, 0, 0); }
+  100% { transform: scale(1.04) translate3d(0, 0, 0); }
+}
+
+@keyframes heroKbZoomOutMobile {
+  0% { transform: scale(1.045) translate3d(0, 0, 0); }
+  100% { transform: scale(1.0) translate3d(0, 0, 0); }
+}
+
+@keyframes heroProgressFill {
+  0% { transform: scaleX(0.12); }
+  100% { transform: scaleX(1); }
+}
+
+.hero-kb-zoom-in {
+  animation: heroKbZoomIn 7.4s ease-out both;
+}
+
+.hero-kb-zoom-out {
+  animation: heroKbZoomOut 7.4s ease-out both;
+}
+
+.hero-kb-pan-left {
+  animation: heroKbPanLeft 7.4s ease-out both;
+}
+
+.hero-kb-pan-right {
+  animation: heroKbPanRight 7.4s ease-out both;
+}
+
+.hero-progress-fill {
+  animation-name: heroProgressFill;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@media (max-width: 767px) {
+  .hero-kb-zoom-in,
+  .hero-kb-pan-right {
+    animation-name: heroKbZoomInMobile;
+    animation-duration: 7.4s;
+  }
+  .hero-kb-zoom-out,
+  .hero-kb-pan-left {
+    animation-name: heroKbZoomOutMobile;
+    animation-duration: 7.4s;
+  }
+}
+
+@keyframes caSlideRight {
+  0% {
+    opacity: 0.4;
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.anim-slide-right {
+  animation: caSlideRight 0.28s var(--ease-luxury) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .anim-hero-zoom,
+  .anim-fade-up,
+  .anim-fade-in,
+  .anim-slide-left,
+  .anim-slide-right,
+  .anim-slide-down,
+  .anim-toast-in,
+  .anim-lightbox-in,
+  .anim-scale-in,
+  .hero-kb-zoom-in,
+  .hero-kb-zoom-out,
+  .hero-kb-pan-left,
+  .hero-kb-pan-right,
+  .hero-progress-fill {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
