@@ -19,7 +19,7 @@ import { userRoutes } from './src/routes/userRoutes.ts';
 import { escapeXml } from './src/utils/propertyMath.ts';
 import { validateAdminMfaConfiguration } from './src/services/adminMfaCrypto.ts';
 
-const app = express();
+export const app = express();
 const PORT = Number(process.env['PORT'] || 3000);
 const isProd = process.env['NODE_ENV'] === 'production';
 
@@ -260,4 +260,6 @@ async function startServer() {
   });
 }
 
-void startServer();
+if (process.env['VERCEL'] !== '1') {
+  void startServer();
+}
