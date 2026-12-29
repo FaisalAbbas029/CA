@@ -184,10 +184,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [notify, syncProfile]);
 
   const signOut = useCallback(async () => {
+    let adminSessionClearFailed = false;
+    if (user && ['super_admin', 'admin'].includes(user.role)) {
+      try {
+        const response = await authFetch('/api/admin/mfa/session/logout', { method: 'POST' });
+        adminSessionClearFailed = !response.ok;
+      } catch {
+        adminSessionClearFailed = true;
+      }
+    }
     await logOutFirebase();
     setUser(null);
-    notify('You have been signed out.', 'info');
-  }, [notify]);
+    notify(
+      adminSessionClearFailed
+        ? 'You have been signed out. The administrator session cookie could not be cleared and will expire automatically.'
+        : 'You have been signed out.',
+      adminSessionClearFailed ? 'error' : 'info',
+    );
+  }, [notify, user]);
 
   const refreshUser = useCallback(async () => {
     await syncProfile(auth.currentUser);

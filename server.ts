@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import 'dotenv/config';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { eq, inArray } from 'drizzle-orm';
@@ -10,14 +10,14 @@ import { db } from './src/db/index.ts';
 import { agents, blogPosts, properties } from './src/db/schema.ts';
 import { runSeedIfEmpty } from './src/db/seed.ts';
 import { adminRoutes } from './src/routes/adminRoutes.ts';
+import { adminMfaRoutes } from './src/routes/adminMfaRoutes.ts';
 import { agentRoutes } from './src/routes/agentRoutes.ts';
 import { propertyRoutes } from './src/routes/propertyRoutes.ts';
 import { publicRoutes } from './src/routes/publicRoutes.ts';
 import { uploadRoutes } from './src/routes/uploadRoutes.ts';
 import { userRoutes } from './src/routes/userRoutes.ts';
 import { escapeXml } from './src/utils/propertyMath.ts';
-
-dotenv.config();
+import { validateAdminMfaConfiguration } from './src/services/adminMfaCrypto.ts';
 
 const app = express();
 const PORT = Number(process.env['PORT'] || 3000);
@@ -212,6 +212,7 @@ app.use('/api', propertyRoutes);
 app.use('/api', userRoutes);
 app.use('/api', agentRoutes);
 app.use('/api', uploadRoutes);
+app.use('/api/admin/mfa', adminMfaRoutes);
 app.use('/api/admin', adminRoutes);
 
 // Catch unknown /api routes
@@ -226,6 +227,15 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 async function startServer() {
+  if (isProd) {
+    try {
+      validateAdminMfaConfiguration();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Unknown configuration error.';
+      console.error('Admin MFA configuration is incomplete; public APIs will remain available:', reason);
+    }
+  }
+
   if (!isProd) {
     const vite = await createViteServer({
       server: { middlewareMode: true },

@@ -43,6 +43,13 @@ Base URL: `/api`
 - `PUT /api/agent/profile`
 
 ## Admin Console *(Auth + `admin` / `super_admin`)*
+- `GET /api/admin/mfa/status` — Read enrollment and current MFA session status
+- `POST /api/admin/mfa/setup` — Start a 10-minute authenticator enrollment
+- `GET /api/admin/mfa/setup/qr` — Retrieve the enrollment QR once in the authenticated setup session
+- `POST /api/admin/mfa/setup/verify` — Verify the first six-digit OTP and display recovery codes once
+- `POST /api/admin/mfa/verify` — Verify a six-digit OTP and establish an HttpOnly admin session
+- `POST /api/admin/mfa/recovery/setup` — Consume one recovery code and require enrollment of a replacement authenticator
+- `POST /api/admin/mfa/session/logout` *(Auth)* — Clear cookies and revoke the user's outstanding administrator MFA sessions
 - `GET /api/admin/dashboard`
 - `GET /api/admin/properties`, `PATCH /api/admin/properties/:id/approve`, `PATCH /api/admin/properties/:id/reject`, `PATCH /api/admin/properties/:id/flags`
 - `GET/POST/DELETE /api/admin/categories`
@@ -56,3 +63,5 @@ Base URL: `/api`
 - `POST /api/admin/notifications/broadcast`
 - `GET/PUT /api/admin/settings/:key`
 - `GET /api/admin/audit-logs`
+
+Every MFA endpoint requires a valid Firebase identity token; status, setup, verification, and recovery also require an admin or super-admin role. Admin console endpoints require both that identity token and an unexpired, server-signed MFA session cookie. Admin-only overrides on property and inquiry routes use the same MFA check. MFA session cookies are HttpOnly, SameSite=Strict, Secure in production, bound to the Firebase auth session, and expire after eight hours. Logout revokes all outstanding administrator MFA sessions for that user. Setup QR access expires after ten minutes and can be delivered once. Recovery codes are returned only by successful enrollment, stored as keyed hashes, and consumed atomically during recovery.

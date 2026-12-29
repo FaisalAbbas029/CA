@@ -1,4 +1,4 @@
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
   boolean,
   index,
@@ -53,6 +53,23 @@ export const users = pgTable(
     role: text('role').notNull().default('customer'), // super_admin | admin | agent | customer
     status: text('status').notNull().default('active'), // active | inactive | suspended
     bio: text('bio').default(''),
+    initialAdminBootstrapCompleted: boolean('initial_admin_bootstrap_completed')
+      .notNull()
+      .default(false),
+    adminMfaSecretEncrypted: text('admin_mfa_secret_encrypted'),
+    adminMfaEnabledAt: timestamp('admin_mfa_enabled_at', { withTimezone: true }),
+    adminMfaSetupSecretEncrypted: text('admin_mfa_setup_secret_encrypted'),
+    adminMfaSetupTokenHash: text('admin_mfa_setup_token_hash'),
+    adminMfaSetupQrIssuedAt: timestamp('admin_mfa_setup_qr_issued_at', { withTimezone: true }),
+    adminMfaSetupExpiresAt: timestamp('admin_mfa_setup_expires_at', { withTimezone: true }),
+    adminMfaRecoveryCodeHashes: text('admin_mfa_recovery_code_hashes')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    adminMfaLastCounter: integer('admin_mfa_last_counter'),
+    adminMfaFailedAttempts: integer('admin_mfa_failed_attempts').notNull().default(0),
+    adminMfaLockedUntil: timestamp('admin_mfa_locked_until', { withTimezone: true }),
+    adminMfaSessionVersion: integer('admin_mfa_session_version').notNull().default(0),
     lastLoginAt: timestamp('last_login_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),

@@ -42,6 +42,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AdminPagination } from '../components/admin/AdminPagination';
+import { AdminMfaGate } from '../components/admin/AdminMfaGate';
 import { AdminShell, type AdminNavItem } from '../components/admin/AdminShell';
 import { BrandLogo } from '../components/BrandLogo';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -181,6 +182,10 @@ export function AdminDashboard() {
   const [editingProp, setEditingProp] = useState<PropertySummary | null>(null);
   const [globalSearch, setGlobalSearch] = useState('');
   const [loadingData, setLoadingData] = useState(false);
+  const [mfaChecking, setMfaChecking] = useState(true);
+  const [mfaVerified, setMfaVerified] = useState(false);
+  const [mfaMode, setMfaMode] = useState<'setup' | 'verify' | null>(null);
+  const [mfaStatusError, setMfaStatusError] = useState<string | null>(null);
 
   // Filters & Pagination
   const [propSearch, setPropSearch] = useState('');
@@ -307,8 +312,55 @@ export function AdminDashboard() {
   const isAdmin = Boolean(user && ['super_admin', 'admin'].includes(user.role));
   const siteName = settings?.brand.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
 
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isAdmin) {
+      setMfaChecking(false);
+      setMfaVerified(false);
+      setMfaMode(null);
+      return;
+    }
+
+    let cancelled = false;
+    setMfaChecking(true);
+    setMfaStatusError(null);
+    void authFetch('/api/admin/mfa/status')
+      .then(async (response) => {
+        if (!response.ok) {
+          let message = 'Unable to verify administrator security status.';
+          try {
+            const data: unknown = await response.json();
+            if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') {
+              message = data.error;
+            }
+          } catch {
+            // Keep the explicit fallback message.
+          }
+          throw new Error(message);
+        }
+        return response.json() as Promise<{ enabled: boolean; verified: boolean }>;
+      })
+      .then((status) => {
+        if (cancelled) return;
+        setMfaVerified(status.verified);
+        setMfaMode(status.enabled && !status.verified ? 'verify' : status.enabled ? null : 'setup');
+        setMfaChecking(false);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setMfaStatusError(
+          error instanceof Error ? error.message : 'Unable to verify administrator security status.',
+        );
+        setMfaChecking(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, isAdmin, user?.uid]);
+
   const loadDashboard = useCallback(async () => {
-    if (!isAdmin) return;
+    if (!isAdmin || !mfaVerified) return;
     setLoadingData(true);
     try {
       const [dRes, pRes, cRes, lRes, aRes, uRes, iRes, rRes, tRes, bRes, sRes, alRes] = await Promise.all([
@@ -390,7 +442,7 @@ export function AdminDashboard() {
     } finally {
       setLoadingData(false);
     }
-  }, [isAdmin, notify]);
+  }, [isAdmin, mfaVerified, notify]);
 
   useEffect(() => {
     void loadDashboard();
@@ -571,6 +623,62 @@ export function AdminDashboard() {
           </div>
         </div>
       </div>
+    );
+  }
+
+  if (mfaChecking) {
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#111111] px-4 text-center text-white">
+        <BrandLogo tone="dark" size="md" showWordmark={false} />
+        <Loader2 className="mt-5 h-5 w-5 animate-spin text-[#C9A227]" />
+        <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#E4C76B]">
+          Verifying administrator security
+        </p>
+      </div>
+    );
+  }
+
+  if (mfaStatusError) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[#F8F8F6] px-4 py-8">
+        <div className="w-full max-w-lg rounded-2xl border border-[#EAEAEA] bg-white p-6 text-center shadow-lg sm:p-8">
+          <ShieldAlert className="mx-auto h-8 w-8 text-[#DC3545]" />
+          <h1 className="mt-4 text-xl font-extrabold text-[#111111]">Security check unavailable</h1>
+          <p role="alert" className="mt-2 text-sm leading-relaxed text-[#777777]">
+            {mfaStatusError}
+          </p>
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-lg bg-[#111111] px-5 py-3 text-sm font-bold text-[#E4C76B]"
+            >
+              Retry security check
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="rounded-lg border border-[#EAEAEA] px-5 py-3 text-sm font-semibold text-[#555555]"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!mfaVerified && mfaMode) {
+    return (
+      <AdminMfaGate
+        email={user.email}
+        mode={mfaMode}
+        onVerified={() => {
+          setMfaVerified(true);
+          setMfaMode(null);
+        }}
+        onSignOut={() => void signOut()}
+      />
     );
   }
 

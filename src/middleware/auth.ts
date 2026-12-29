@@ -24,12 +24,6 @@ export interface AuthRequest extends Request {
   appUser?: DbUserSummary;
 }
 
-const DEFAULT_INITIAL_ADMIN_EMAIL = (
-  process.env['INITIAL_ADMIN_EMAIL'] || 'faisalabbasgb29@gmail.com'
-)
-  .trim()
-  .toLowerCase();
-
 export async function syncFirebaseUser(decoded: DecodedIdToken): Promise<DbUserSummary> {
   const email = (decoded.email ?? '').trim().toLowerCase();
   if (!email) {
@@ -38,8 +32,11 @@ export async function syncFirebaseUser(decoded: DecodedIdToken): Promise<DbUserS
   const fallbackName = email.split('@')[0] || 'Member';
   const fullName = decoded.name?.trim() || fallbackName;
   const avatarUrl = decoded.picture?.trim() || '';
+  const initialAdminEmail = (process.env['INITIAL_ADMIN_EMAIL'] || '').trim().toLowerCase();
   const isInitialAdmin =
-    email === DEFAULT_INITIAL_ADMIN_EMAIL && decoded.email_verified !== false;
+    Boolean(initialAdminEmail) &&
+    email === initialAdminEmail &&
+    decoded.email_verified === true;
 
   try {
     const existing = await db
@@ -50,10 +47,8 @@ export async function syncFirebaseUser(decoded: DecodedIdToken): Promise<DbUserS
 
     if (existing.length > 0) {
       const current = existing[0];
-      const nextRole: AppRole =
-        isInitialAdmin && current.role !== 'super_admin'
-          ? 'super_admin'
-          : (current.role as AppRole);
+      const shouldBootstrap = isInitialAdmin && !current.initialAdminBootstrapCompleted;
+      const nextRole: AppRole = shouldBootstrap ? 'super_admin' : (current.role as AppRole);
 
       const updated = await db
         .update(users)
@@ -61,6 +56,8 @@ export async function syncFirebaseUser(decoded: DecodedIdToken): Promise<DbUserS
           email,
           avatarUrl: current.avatarUrl || avatarUrl,
           role: nextRole,
+          initialAdminBootstrapCompleted:
+            current.initialAdminBootstrapCompleted || isInitialAdmin,
           lastLoginAt: new Date(),
           updatedAt: new Date(),
         })
@@ -89,12 +86,15 @@ export async function syncFirebaseUser(decoded: DecodedIdToken): Promise<DbUserS
 
     if (byEmail.length > 0) {
       const current = byEmail[0];
+      const shouldBootstrap = isInitialAdmin && !current.initialAdminBootstrapCompleted;
       const updated = await db
         .update(users)
         .set({
           uid: decoded.uid,
           avatarUrl: current.avatarUrl || avatarUrl,
-          role: isInitialAdmin ? 'super_admin' : current.role,
+          role: shouldBootstrap ? 'super_admin' : current.role,
+          initialAdminBootstrapCompleted:
+            current.initialAdminBootstrapCompleted || isInitialAdmin,
           lastLoginAt: new Date(),
           updatedAt: new Date(),
         })
@@ -123,6 +123,7 @@ export async function syncFirebaseUser(decoded: DecodedIdToken): Promise<DbUserS
         fullName,
         avatarUrl,
         role: isInitialAdmin ? 'super_admin' : 'customer',
+        initialAdminBootstrapCompleted: isInitialAdmin,
         status: 'active',
         lastLoginAt: new Date(),
       })

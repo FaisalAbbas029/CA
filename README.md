@@ -22,17 +22,145 @@ npm run lint     # Runs TypeScript type checking
 
 Schema lives in `src/db/schema.ts` (23 normalized PostgreSQL tables via Drizzle ORM). Seeding runs lazily and idempotently on first API request (`src/db/seed.ts`).
 
+### Admin two-factor authentication
+
+Admin and super-admin access requires a Firebase-verified identity, an active database role, and a server-verified TOTP session. The migration adds only MFA/bootstrap columns to `public.users`; it does not drop tables or rewrite listing/content tables. Its column types/defaults match `src/db/schema.ts`. It fails if `public.users` is absent, runs transactionally, and aborts rather than waiting more than five seconds for a table lock.
+
+The migration has only been compared with the checked-in Drizzle schema. It has **not** been tested against your live database. Do not run it until an operator verifies the target database schema and has a restorable backup. No production database was accessed or changed as part of this preparation.
+
+#### Vercel API and database configuration
+
+The root `server.ts` is the Express entry point and the frontend calls same-origin `/api/...` URLs; no separate `VITE_API_URL` is used. Vercel must deploy the project as the Express application, not as a static-only Vite site. Confirm the project framework/build settings and that a Vercel Function is created for the Express entry point. The frontend can render as static assets, but requests to `/api/*` must reach Express.
+
+Set these runtime values in the Vercel **Production** environment (and Preview separately if testing previews): `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, and `SQL_DB_NAME`; also set `APP_URL` and `ALLOWED_ORIGINS`. `SQL_HOST` must be reachable from Vercel using the database provider's supported network/connector configuration. The AI Studio Unix socket path shown in older environment examples is not a Vercel database hostname. Vercel must also have network access and any provider-required TLS configuration. Client Firebase configuration is read from `firebase-applet-config.json`; server-side Firebase Admin uses the Vercel runtime identity/Application Default Credentials. Do not use `VITE_` prefixes for server credentials. After changing Vercel variables, redeploy so the new deployment receives them.
+
+Property pages call `/api/properties`, `/api/properties/featured`, and `/api/properties/:idOrSlug`. A failed listing request is an HTTP/network failure—not an empty result: the backend returns HTTP 500 for database/query errors, and the listing page displays its error state. Check that request's status and the matching Vercel Function runtime log; the property route logs database failures as `Failed to search properties:` or `Failed to fetch featured properties:`. The Vercel project URL, environment-variable names/status, and runtime logs were not available during this code review, so the deployed cause cannot be conclusively identified here.
+
+#### Safe database migration procedure
+
+Run these steps from an authorized PowerShell session using a temporary, least-privilege migration credential. `DB_ADMIN_CONNECTION_URI` is an operator-only variable; do not put it in `.env`, source control, screenshots, or logs. Never run the migration against production until explicitly approved.
+
+1. Set `DB_ADMIN_CONNECTION_URI` using your approved secret manager and confirm the target before doing anything:
+
+```powershell
+psql "$env:DB_ADMIN_CONNECTION_URI" -X -v ON_ERROR_STOP=1 -c "SELECT current_database() AS target_database, current_user AS migration_role, current_setting('server_version') AS server_version, to_regclass('public.users') AS users_table;"
+```
+
+2. Confirm the base account columns exist and inspect any already-present MFA columns. Stop if the table is not the expected application database, if a column has an unexpected type/default, or if the schema is only partially migrated:
+
+```powershell
+@'
+SELECT column_name, data_type, is_nullable, column_default
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND table_name = 'users'
+  AND column_name IN (
+    'id', 'uid', 'email', 'role', 'status',
+    'initial_admin_bootstrap_completed',
+    'admin_mfa_secret_encrypted', 'admin_mfa_enabled_at',
+    'admin_mfa_setup_secret_encrypted', 'admin_mfa_setup_token_hash',
+    'admin_mfa_setup_qr_issued_at', 'admin_mfa_setup_expires_at',
+    'admin_mfa_recovery_code_hashes', 'admin_mfa_last_counter',
+    'admin_mfa_failed_attempts', 'admin_mfa_locked_until',
+    'admin_mfa_session_version'
+  )
+ORDER BY column_name;
+'@ | psql "$env:DB_ADMIN_CONNECTION_URI" -X -v ON_ERROR_STOP=1 -f -
+```
+
+3. Take a database backup with your approved backup procedure, store it outside the repository with restricted access, and verify that it can be restored. Do not continue if backup/restore verification fails.
+
+4. Apply the migration once, before starting or exposing the new application version:
+
+```powershell
+psql "$env:DB_ADMIN_CONNECTION_URI" -X -v ON_ERROR_STOP=1 -f .\src\db\migrations\0001_admin_mfa.sql
+```
+
+5. Verify the migration before starting the application. The query must return `12`:
+
+```powershell
+psql "$env:DB_ADMIN_CONNECTION_URI" -X -v ON_ERROR_STOP=1 -c "SELECT count(*) AS mfa_columns_present FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = ANY (ARRAY['initial_admin_bootstrap_completed','admin_mfa_secret_encrypted','admin_mfa_enabled_at','admin_mfa_setup_secret_encrypted','admin_mfa_setup_token_hash','admin_mfa_setup_qr_issued_at','admin_mfa_setup_expires_at','admin_mfa_recovery_code_hashes','admin_mfa_last_counter','admin_mfa_failed_attempts','admin_mfa_locked_until','admin_mfa_session_version']);"
+```
+
+The `initial_admin_bootstrap_completed` default should be `false`; rows that existed when the migration added this column receive `true`. If the column already existed before this migration (for example, it was created separately by schema tooling), verify existing owner rows explicitly and do not assume the migration backfilled them. The migration is intended to be applied once. If it fails or the verification differs, stop and investigate; do not blindly rerun or start the application.
+
+#### Provision the existing owner as the first Super Admin
+
+Do this after migration verification and before exposing the new application. Independently confirm the owner's email and Firebase UID in Firebase Console. Set `INITIAL_ADMIN_EMAIL` to that exact verified email and make the UID available in the operator shell as `OWNER_FIREBASE_UID`. Do not infer either value from a browser request. Keep the app unavailable until provisioning is complete.
+
+First inspect the existing row; it must resolve to exactly one active owner account, and the UID must match Firebase:
+
+```powershell
+@'
+SELECT id, uid, email, role, status, initial_admin_bootstrap_completed
+FROM public.users
+WHERE lower(email) = lower(:'owner_email');
+'@ | psql "$env:DB_ADMIN_CONNECTION_URI" -X -v ON_ERROR_STOP=1 -v "owner_email=$env:INITIAL_ADMIN_EMAIL" -f -
+```
+
+If it does not return exactly one row with the independently confirmed UID and expected active owner account, stop. After confirming the row, promote only that matching UID/email pair in one transaction:
+
+```powershell
+@'
+BEGIN;
+UPDATE public.users
+SET role = 'super_admin',
+    initial_admin_bootstrap_completed = true,
+    updated_at = now()
+WHERE uid = :'owner_uid'
+  AND lower(email) = lower(:'owner_email')
+  AND status = 'active'
+RETURNING id, uid, email, role, status, initial_admin_bootstrap_completed;
+COMMIT;
+'@ | psql "$env:DB_ADMIN_CONNECTION_URI" -X -v ON_ERROR_STOP=1 -v "owner_uid=$env:OWNER_FIREBASE_UID" -v "owner_email=$env:INITIAL_ADMIN_EMAIL" -f -
+```
+
+The `UPDATE` must return exactly one row showing `super_admin`, `active`, and bootstrap completed. Otherwise stop and investigate before application startup. Keep an audit record of the operator, change ticket, target database, and returned row without recording credentials or MFA material. Never enable or reuse `INITIAL_ADMIN_EMAIL` for an unverified/non-owner identity.
+
+#### Production environment and activation
+
+Set these in the deployment platform's secret manager/runtime configuration, not in the client bundle or source control:
+
+- `NODE_ENV=production`
+- `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` for the runtime database connection.
+- `INITIAL_ADMIN_EMAIL` set to the provisioned owner's Firebase-verified email.
+- `ADMIN_MFA_ENCRYPTION_KEY` and `ADMIN_MFA_SESSION_KEY`: two different random, base64-encoded 32-byte keys. Generate them with an approved secret manager and store them without printing/logging their values. Back them up securely and keep them stable; the first encrypts stored MFA material and the second signs enrollment/session tokens. Loss or rotation of either key requires a controlled recovery plan.
+- Firebase Admin Application Default Credentials: attach a dedicated service account to the runtime on Google Cloud; elsewhere, mount the credential file securely and set `GOOGLE_APPLICATION_CREDENTIALS` to its absolute path. The checked-in Firebase web config is not a server credential. Verify the Admin SDK can validate a real Firebase ID token before enabling admin sign-in.
+- `APP_URL` and `ALLOWED_ORIGINS` for the deployed HTTPS origin(s).
+- Optional `ADMIN_MFA_ISSUER` for the authenticator label.
+
+`SQL_ADMIN_USER` and `SQL_ADMIN_PASSWORD` are for the existing Drizzle tooling only. The manual migration above uses the operator-only `DB_ADMIN_CONNECTION_URI`; neither migration credential belongs in the application runtime unless a separate operational need requires it.
+
+The application no longer makes public application startup depend on MFA key configuration; invalid MFA configuration is logged without secret values. Missing MFA configuration or a pending migration must not grant admin access: protected admin requests still require Firebase identity, an authorized database role, and a valid server-side MFA session, and fail closed if those checks cannot run. Apply the migration and provision the owner before enabling admin use. Only after the production environment and admin setup have been independently verified should an authorized operator start or promote the application using the existing commands:
+
+```powershell
+npm run lint
+npm run build
+npm run start
+```
+
+At `/admin`, the provisioned administrator signs in with Firebase, scans the one-time QR with Google Authenticator (or another RFC 6238-compatible app), and confirms a six-digit code. The server encrypts the seed with AES-256-GCM, consumes each OTP counter once, and issues an eight-hour HttpOnly, Secure, SameSite=Strict cookie bound to the Firebase authentication session. Admin APIs enforce Firebase authentication, database role, and MFA on the server; browser role checks are only presentation.
+
+Ten recovery codes are displayed once after enrollment. The setup screen requires downloading the codes before continuing; they are never stored in browser storage and the database stores keyed hashes only. Each code is consumed atomically and starts a replacement-authenticator enrollment, revoking prior administrator sessions. If all recovery codes and the authenticator are lost, recovery must be performed out of band by an authorized operator after independently verifying the administrator's identity; the operator must clear the MFA fields and increment `admin_mfa_session_version` in a controlled database transaction. There is no email, PIN, or frontend-only bypass.
+
+Enrollment QR sessions expire after ten minutes. Five failed code attempts lock verification for fifteen minutes using shared database state, with an additional per-process IP rate limit. The current Express IP rate limiters use in-memory stores, so counts are not shared across instances or restarts. For multi-instance production, use a shared Redis-backed `express-rate-limit` store (for example, `rate-limit-redis`) or enforce equivalent shared limits at a trusted ingress/WAF; no Redis store is currently implemented/configured. TOTP and enrollment state are not written to application logs or browser persistent storage. Signing out revokes all admin MFA sessions for that user.
+
 ## Optional Third-Party Credentials
 
 See `.env.example` for placeholder configuration variables:
 - `VITE_GOOGLE_MAPS_API_KEY`: Enables embedded Google Maps street tiles (otherwise displays a coordinate map preview with direct Google Maps links).
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: Optional remote image storage credentials.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`: Optional SMTP email transport for inquiry notifications.
-- `INITIAL_ADMIN_EMAIL`: Email automatically assigned `super_admin` on verified Firebase sign-in.
+- `INITIAL_ADMIN_EMAIL`: One-time initial `super_admin` bootstrap email; must be Firebase-verified. Existing production users require explicit, audited role provisioning.
+- `ADMIN_MFA_ENCRYPTION_KEY`, `ADMIN_MFA_SESSION_KEY`: Required independent base64-encoded 32-byte keys in production.
+- `ADMIN_MFA_ISSUER`: Optional issuer label for authenticator apps.
+- `GOOGLE_APPLICATION_CREDENTIALS`: Optional absolute path to a securely mounted Firebase Admin service-account credential outside Google Cloud; prefer an attached runtime identity on Google Cloud.
+- `DB_ADMIN_CONNECTION_URI`: Operator-shell-only PostgreSQL connection URI for the documented manual migration; do not add it to application runtime configuration.
 
 ## Security Safeguards
 
 - Server-side Firebase ID token verification on every protected route.
+- Server-enforced TOTP for admin actions, with encrypted seeds, one-time QR enrollment, replay protection, one-time hashed recovery codes, and short-lived HttpOnly MFA sessions.
 - Role-based access control and ownership checks enforced on backend API handlers.
 - Parameterized Drizzle ORM queries with Zod input validation.
 - File upload MIME allowlist, size limit (5MB), UUID naming, and directory confinement.

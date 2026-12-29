@@ -78,40 +78,56 @@ export function HomePage() {
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
   const [activeTestimonial, setActiveTestimonial] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [listingError, setListingError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     async function load() {
-      try {
-        const [fRes, lRes, cRes, locRes, aRes, tRes] = await Promise.all([
-          fetch('/api/properties/featured?limit=6'),
-          fetch('/api/properties?sort=newest&pageSize=6'),
-          fetch('/api/categories'),
-          fetch('/api/locations'),
-          fetch('/api/agents?featured=true'),
-          fetch('/api/testimonials'),
-        ]);
-        if (!active) return;
-        const [f, l, c, loc, a, t] = await Promise.all([
-          fRes.json(),
-          lRes.json(),
-          cRes.json(),
-          locRes.json(),
-          aRes.json(),
-          tRes.json(),
-        ]);
+      const requestJson = async (url: string) => {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`Request failed with status ${response.status}.`);
+        }
+        return response.json();
+      };
+      const listingsRequest = Promise.all([
+        requestJson('/api/properties/featured?limit=6'),
+        requestJson('/api/properties?sort=newest&pageSize=6'),
+      ]);
+      const highlightsRequest = Promise.all([
+        requestJson('/api/categories'),
+        requestJson('/api/locations'),
+        requestJson('/api/agents?featured=true'),
+        requestJson('/api/testimonials'),
+      ]);
+      const [listingsResult, highlightsResult] = await Promise.allSettled([
+        listingsRequest,
+        highlightsRequest,
+      ]);
+      if (!active) return;
+
+      if (listingsResult.status === 'fulfilled') {
+        const [f, l] = listingsResult.value;
         setFeatured(f.properties || []);
         setLatest(l.properties || []);
+        setListingError(null);
+      } else {
+        setListingError('Unable to load property listings right now. Please try again.');
+      }
+
+      if (highlightsResult.status === 'fulfilled') {
+        const [c, loc, a, t] = highlightsResult.value;
         setCategories(c.categories || []);
         setLocations((loc.locations || []).filter((x: LocationItem) => x.isPopular).slice(0, 4));
         setAgents((a.agents || []).slice(0, 3));
         setTestimonials((t.testimonials || []).slice(0, 6));
-      } catch {
-        if (active) setError('Unable to load marketplace highlights right now.');
-      } finally {
-        if (active) setLoading(false);
+        setError(null);
+      } else {
+        setError('Unable to load marketplace highlights right now.');
       }
+
+      setLoading(false);
     }
     void load();
     return () => {
@@ -407,6 +423,8 @@ export function HomePage() {
               <PropertyCardSkeleton key={i} />
             ))}
           </div>
+        ) : listingError ? (
+          <p className="mt-8 text-sm text-[#DC3545]" role="alert">{listingError}</p>
         ) : featured.length === 0 ? (
           <p className="mt-8 text-sm text-[#777777]">No featured listings available right now.</p>
         ) : (
@@ -529,13 +547,23 @@ export function HomePage() {
               </Link>
             </div>
           </Reveal>
-          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {latest.map((prop, idx) => (
-              <Reveal key={`latest-${prop.id}`} delayMs={Math.min(idx * 65, 320)}>
-                <PropertyCard property={prop} />
-              </Reveal>
-            ))}
-          </div>
+          {loading ? (
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((i) => <PropertyCardSkeleton key={i} />)}
+            </div>
+          ) : listingError ? (
+            <p className="mt-8 text-sm text-[#DC3545]" role="alert">{listingError}</p>
+          ) : latest.length === 0 ? (
+            <p className="mt-8 text-sm text-[#777777]">No listings available right now.</p>
+          ) : (
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {latest.map((prop, idx) => (
+                <Reveal key={`latest-${prop.id}`} delayMs={Math.min(idx * 65, 320)}>
+                  <PropertyCard property={prop} />
+                </Reveal>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

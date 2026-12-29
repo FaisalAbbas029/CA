@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { db } from '../db/index.ts';
 import { agents, favorites, inquiries, notifications, properties } from '../db/schema.ts';
 import { requireAuth, type AuthRequest } from '../middleware/auth.ts';
+import { requireAdminMfa } from '../middleware/adminMfa.ts';
 import { parsePositiveIntId, slugify } from '../utils/propertyMath.ts';
 import { enrichProperties } from './propertyHelpers.ts';
 
@@ -141,7 +142,11 @@ agentRoutes.get('/agent/inquiries', requireAuth, async (req: AuthRequest, res) =
   }
 });
 
-agentRoutes.patch('/agent/inquiries/:id/respond', requireAuth, async (req: AuthRequest, res) => {
+agentRoutes.patch(
+  '/agent/inquiries/:id/respond',
+  requireAuth,
+  requireAdminMfa,
+  async (req: AuthRequest, res) => {
   const id = parsePositiveIntId(req.params['id']);
   if (!id) {
     res.status(400).json({ error: 'Invalid inquiry ID.' });
@@ -150,7 +155,8 @@ agentRoutes.patch('/agent/inquiries/:id/respond', requireAuth, async (req: AuthR
   const schema = z.object({
     agentResponse: z.string().trim().min(2).max(2000),
     status: z.enum(['in_progress', 'responded', 'closed']).optional().default('responded'),
-  });
+    },
+  );
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Please write a valid response message.' });

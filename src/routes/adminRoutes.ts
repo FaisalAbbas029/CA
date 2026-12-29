@@ -17,13 +17,14 @@ import {
   websiteSettings,
 } from '../db/schema.ts';
 import { requireAuth, requireRoles, type AuthRequest } from '../middleware/auth.ts';
+import { requireAdminMfa } from '../middleware/adminMfa.ts';
 import { logAuditEvent } from '../services/audit.ts';
 import { isSafeHttpUrl, parsePositiveIntId, slugify } from '../utils/propertyMath.ts';
 import { enrichProperties } from './propertyHelpers.ts';
 
 export const adminRoutes = Router();
 
-adminRoutes.use(requireAuth, requireRoles('super_admin', 'admin'));
+adminRoutes.use(requireAuth, requireRoles('super_admin', 'admin'), requireAdminMfa);
 
 // Dashboard overview + analytics
 adminRoutes.get('/dashboard', async (_req: AuthRequest, res) => {
@@ -543,7 +544,17 @@ adminRoutes.patch('/users/:id', async (req: AuthRequest, res) => {
     .update(users)
     .set({ ...parsed.data, updatedAt: new Date() })
     .where(eq(users.id, id))
-    .returning();
+    .returning({
+      id: users.id,
+      uid: users.uid,
+      email: users.email,
+      fullName: users.fullName,
+      phone: users.phone,
+      avatarUrl: users.avatarUrl,
+      role: users.role,
+      status: users.status,
+      updatedAt: users.updatedAt,
+    });
   if (updated.length === 0) {
     res.status(404).json({ error: 'User not found.' });
     return;

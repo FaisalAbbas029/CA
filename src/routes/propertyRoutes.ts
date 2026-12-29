@@ -15,6 +15,7 @@ import {
   users,
 } from '../db/schema.ts';
 import { optionalAuth, requireAuth, type AuthRequest } from '../middleware/auth.ts';
+import { requireAdminMfa } from '../middleware/adminMfa.ts';
 import { logAuditEvent } from '../services/audit.ts';
 import { escapeLikePattern, parsePositiveIntId, slugify } from '../utils/propertyMath.ts';
 import {
@@ -182,7 +183,7 @@ propertyRoutes.get('/properties', optionalAuth, async (req: AuthRequest, res) =>
   }
 });
 
-propertyRoutes.get('/properties/:idOrSlug', optionalAuth, async (req: AuthRequest, res) => {
+propertyRoutes.get('/properties/:idOrSlug', optionalAuth, requireAdminMfa, async (req: AuthRequest, res) => {
   try {
     const param = req.params['idOrSlug'];
     const isNum = /^\d+$/.test(param);
@@ -264,7 +265,7 @@ propertyRoutes.get('/properties/:idOrSlug', optionalAuth, async (req: AuthReques
   }
 });
 
-propertyRoutes.post('/properties', requireAuth, async (req: AuthRequest, res) => {
+propertyRoutes.post('/properties', requireAuth, requireAdminMfa, async (req: AuthRequest, res) => {
   const parsed = createPropertySchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
@@ -393,7 +394,7 @@ propertyRoutes.post('/properties', requireAuth, async (req: AuthRequest, res) =>
   }
 });
 
-propertyRoutes.put('/properties/:id', requireAuth, async (req: AuthRequest, res) => {
+propertyRoutes.put('/properties/:id', requireAuth, requireAdminMfa, async (req: AuthRequest, res) => {
   const id = parsePositiveIntId(req.params['id']);
   if (!id) {
     res.status(400).json({ error: 'Invalid property identifier.' });
@@ -519,7 +520,7 @@ propertyRoutes.put('/properties/:id', requireAuth, async (req: AuthRequest, res)
   }
 });
 
-propertyRoutes.delete('/properties/:id', requireAuth, async (req: AuthRequest, res) => {
+propertyRoutes.delete('/properties/:id', requireAuth, requireAdminMfa, async (req: AuthRequest, res) => {
   const id = parsePositiveIntId(req.params['id']);
   if (!id) {
     res.status(400).json({ error: 'Invalid property identifier.' });
