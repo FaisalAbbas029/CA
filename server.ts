@@ -5,7 +5,6 @@ import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { eq, inArray } from 'drizzle-orm';
-import { createServer as createViteServer } from 'vite';
 import { db } from './src/db/index.ts';
 import { agents, blogPosts, properties } from './src/db/schema.ts';
 import { runSeedIfEmpty } from './src/db/seed.ts';
@@ -126,7 +125,7 @@ app.use('/api/uploads', uploadLimiter);
 // Lazy idempotent seed triggered only on first API request (no eager boot DB probe)
 let seedPromise: Promise<{ seeded: boolean }> | null = null;
 app.use('/api', async (req, _res, next) => {
-  if (req.path === '/health') {
+  if (/^\/api\/health\/?(?:\?.*)?$/.test(req.originalUrl)) {
     next();
     return;
   }
@@ -237,7 +236,8 @@ async function startServer() {
   }
 
   if (!isProd) {
-    const vite = await createViteServer({
+    const { createServer } = await import('vite');
+    const vite = await createServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
