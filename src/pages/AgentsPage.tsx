@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
 import { Reveal } from '../components/Motion';
 import { SafeImage } from '../components/SafeImage';
+import { LocalizedContent, useTranslation } from '../context/LocaleContext';
 import type { AgentSummary } from '../types';
 import { getInitials } from '../utils/propertyMath';
 import { useSeoMeta } from '../utils/seo';
 
 export function AgentsPage() {
+  const { t } = useTranslation();
   const [agents, setAgents] = useState<AgentSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,16 +24,17 @@ export function AgentsPage() {
     fetch('/api/agents')
       .then((r) => r.json())
       .then((data) => setAgents(data.agents || []))
-      .catch(() => setError('Unable to load advisor directory.'))
+      .catch(() => setError(t('Unable to load advisor directory.')))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   return (
+    <LocalizedContent>
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="border-b border-[#EAEAEA] pb-6">
-        <h1 className="text-3xl font-extrabold tracking-tight text-[#111111]">Real Estate Advisors</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-[#111111]">{t('Real Estate Advisors')}</h1>
         <p className="mt-2 text-sm text-[#777777] max-w-2xl">
-          Browse verified residential and commercial specialists ready to help with acquisitions, leasing, and property listings.
+          {t('Browse verified residential and commercial specialists ready to help with acquisitions, leasing, and property listings.')}
         </p>
       </div>
 
@@ -74,7 +77,7 @@ export function AgentsPage() {
                   <p className="text-xs font-medium text-[#777777]">{ag.designation}</p>
                   <p className="mt-1.5 flex items-center gap-1 text-xs text-[#111111] tabular-nums">
                     <MapPin className="h-3.5 w-3.5 text-[#C9A227]" />
-                    {ag.city || 'National'} · {ag.experienceYears} yrs · {ag.listingCount ?? 0} active
+                    {ag.city || t('National')} · {ag.experienceYears} {t('years')} · {ag.listingCount ?? 0} {t('active')}
                   </p>
                 </div>
               </div>
@@ -95,7 +98,7 @@ export function AgentsPage() {
                     to={`/agents/${ag.slug}`}
                     className="inline-flex w-full items-center justify-center rounded-md bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#252525] transition-colors"
                   >
-                    View Profile & Listings
+                    {t('View Profile & Listings')}
                   </Link>
                 </div>
               </div>
@@ -105,5 +108,6 @@ export function AgentsPage() {
         </div>
       )}
     </div>
+    </LocalizedContent>
   );
 }

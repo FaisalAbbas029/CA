@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Reveal } from '../components/Motion';
 import { SafeImage } from '../components/SafeImage';
+import { LocalizedContent, useTranslation } from '../context/LocaleContext';
 import type { BlogPostItem } from '../types';
 import { useSeoMeta } from '../utils/seo';
 
 export function BlogPage() {
+  const { t } = useTranslation();
   const { slug } = useParams();
   const [posts, setPosts] = useState<BlogPostItem[]>([]);
   const [activePost, setActivePost] = useState<BlogPostItem | null>(null);
@@ -45,18 +47,19 @@ export function BlogPage() {
     if (!activePost) {
       return (
         <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-          <h1 className="text-2xl font-bold text-[#111111]">Article not found</h1>
-          <Link to="/blog" className="mt-4 inline-block text-sm font-semibold text-[#C9A227]">Back to Guides</Link>
+          <h1 className="text-2xl font-bold text-[#111111]">{t('Article not found')}</h1>
+          <Link to="/blog" className="mt-4 inline-block text-sm font-semibold text-[#C9A227]">{t('Back to Guides')}</Link>
         </div>
       );
     }
     return (
+      <LocalizedContent>
       <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
         <Link to="/blog" className="inline-flex items-center gap-1.5 text-sm text-[#777777] hover:text-[#111111]">
-          <ArrowLeft className="h-4 w-4" /> All Articles
+          <ArrowLeft className="h-4 w-4" /> {t('All Articles')}
         </Link>
         <p className="mt-6 text-xs font-medium text-[#777777]">
-          {activePost.category} · By {activePost.authorName}
+          {activePost.category} · {t('By')} {activePost.authorName}
           {activePost.publishedAt ? ` · ${new Date(activePost.publishedAt).toLocaleDateString()}` : ''}
         </p>
         <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#111111]">
@@ -73,15 +76,17 @@ export function BlogPage() {
           ))}
         </div>
       </article>
+      </LocalizedContent>
     );
   }
 
   return (
+    <LocalizedContent>
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="border-b border-[#EAEAEA] pb-6">
-        <h1 className="text-3xl font-extrabold tracking-tight text-[#111111]">Market Guides & Articles</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-[#111111]">{t('Market Guides & Articles')}</h1>
         <p className="mt-2 text-sm text-[#777777]">
-          Practical research on buying, leasing, financing, and preparing residential or commercial real estate.
+          {t('Practical research on buying, leasing, financing, and preparing residential or commercial real estate.')}
         </p>
       </div>
 
@@ -111,5 +116,6 @@ export function BlogPage() {
         </div>
       )}
     </div>
+    </LocalizedContent>
   );
 }

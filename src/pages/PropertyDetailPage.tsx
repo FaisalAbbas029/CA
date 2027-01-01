@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -28,7 +28,9 @@ import { MortgageCalculator } from '../components/MortgageCalculator';
 import { PropertyCard } from '../components/PropertyCard';
 import { SafeImage } from '../components/SafeImage';
 import { useAuth } from '../context/AuthContext';
+import { LocalizedContent, useTranslation } from '../context/LocaleContext';
 import { authFetch, optionalAuthFetch } from '../lib/firebase';
+import { buildInquiryMessageText, BUSINESS_WHATSAPP_PHONE } from '../utils/inquiryMessage';
 import type { PropertySummary, ReviewItem } from '../types';
 import {
   buildWhatsAppUrl,
@@ -42,6 +44,7 @@ import { useSeoMeta } from '../utils/seo';
 export function PropertyDetailPage() {
   const { idOrSlug } = useParams();
   const { user, notify, toggleFavorite, toggleCompare } = useAuth();
+  const { t } = useTranslation();
 
   const [property, setProperty] = useState<PropertySummary | null>(null);
   const [similar, setSimilar] = useState<PropertySummary[]>([]);
@@ -59,6 +62,10 @@ export function PropertyDetailPage() {
   const [inqMsg, setInqMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [inqSent, setInqSent] = useState(false);
+  const [inquiryDeliveryError, setInquiryDeliveryError] = useState<string | null>(null);
+  const [inquiryWebsite, setInquiryWebsite] = useState('');
+  const [whatsappFallbackUrl, setWhatsappFallbackUrl] = useState<string | null>(null);
+  const inquiryInFlight = useRef(false);
 
   // Review form
   const [revRating, setRevRating] = useState(5);
@@ -66,17 +73,17 @@ export function PropertyDetailPage() {
   const [revSubmitting, setRevSubmitting] = useState(false);
 
   useSeoMeta({
-    title: property ? property.title : 'Property Listing',
+    title: property ? t(property.title) : t('Property Listing'),
     description: property
-      ? `${property.title} — ${formatCurrency(property.price, property.currency)} · ${property.bedrooms} bed, ${property.bathrooms} bath · ${property.locationCity || property.address}`
+      ? `${t(property.title)} — ${formatCurrency(property.price, property.currency)} · ${property.bedrooms} bed, ${property.bathrooms} bath · ${property.locationCity || property.address}`
       : 'View full property specifications, photography, amenities, and inquiry options.',
     image: property?.coverImage || property?.images?.[0]?.url || null,
     jsonLd: property
       ? {
           '@context': 'https://schema.org',
           '@type': 'RealEstateListing',
-          name: property.title,
-          description: property.description?.slice(0, 300),
+          name: t(property.title),
+          description: t(property.description || '').slice(0, 300),
           url: typeof window !== 'undefined' ? window.location.href : undefined,
           image: property.coverImage || property.images?.[0]?.url || undefined,
           offers: {
@@ -117,6 +124,8 @@ export function PropertyDetailPage() {
       setError(null);
       setActiveIdx(0);
       setInqSent(false);
+      setInquiryDeliveryError(null);
+      setWhatsappFallbackUrl(null);
       try {
         const res = await optionalAuthFetch(`/api/properties/${idOrSlug}`);
         if (!res.ok) throw new Error(res.status === 404 ? 'Property not found.' : 'Unable to load listing.');
@@ -165,8 +174,9 @@ export function PropertyDetailPage() {
 
   if (error || !property) {
     return (
+      <LocalizedContent>
       <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold text-[#111111]">{error || 'Property not found'}</h1>
+        <h1 className="text-2xl font-bold text-[#111111]">{t(error || 'Property not found')}</h1>
         <Link
           to="/properties"
           className="mt-5 inline-flex items-center gap-2 rounded-md bg-[#111111] px-4 py-2 text-sm font-semibold text-white"
@@ -174,6 +184,7 @@ export function PropertyDetailPage() {
           <ArrowLeft className="h-4 w-4" /> Back to Properties
         </Link>
       </div>
+      </LocalizedContent>
     );
   }
 
@@ -190,12 +201,31 @@ export function PropertyDetailPage() {
     `Hello, I am interested in ${property.title} (Ref: ${property.referenceCode}).`,
   );
 
+  const buildManualWhatsAppFallback = () =>
+    buildWhatsAppUrl(
+      BUSINESS_WHATSAPP_PHONE,
+      buildInquiryMessageText({
+        inquiryType: 'property',
+        name: inqName,
+        email: inqEmail,
+        phone: inqPhone,
+        subject: `Inquiry: ${property.title} (${property.referenceCode})`,
+        message: inqMsg,
+        propertyTitle: property.title,
+        propertyReference: property.referenceCode,
+        submittedAt: new Date(),
+      }),
+    );
+
   const handleInquiry = async (e: FormEvent) => {
     e.preventDefault();
+    if (inquiryInFlight.current) return;
     if (property.isDemo) {
       notify('Inquiries are disabled for demonstration listings.', 'info');
       return;
     }
+    inquiryInFlight.current = true;
+    setWhatsappFallbackUrl(null);
     setSubmitting(true);
     try {
       const res = await optionalAuthFetch('/api/inquiries', {
@@ -209,18 +239,32 @@ export function PropertyDetailPage() {
           phone: inqPhone,
           subject: `Inquiry: ${property.title} (${property.referenceCode})`,
           message: inqMsg,
+          website: inquiryWebsite,
         }),
       });
       const data = await res.json().catch(() => ({}));
+      const serverFallback = data.notifications?.whatsappFallbackUrl;
+      const hasWhatsAppStatus = typeof data.notifications?.whatsapp === 'string';
+      if (typeof serverFallback === 'string') {
+        setWhatsappFallbackUrl(serverFallback);
+      } else if (!hasWhatsAppStatus && res.status >= 500) {
+        setWhatsappFallbackUrl(buildManualWhatsAppFallback());
+      }
       if (!res.ok) {
-        notify(data.error || 'Please check your inquiry form details.', 'error');
+        if (data.inquiryId) {
+          setInquiryDeliveryError(data.error || 'Your inquiry was saved, but email delivery to our team failed. Please contact us directly or try again later.');
+        }
+        notify(t(data.error || 'Please check your inquiry form details.'), 'error');
         return;
       }
+      setInquiryDeliveryError(null);
       setInqSent(true);
-      notify('Your inquiry has been submitted.', 'success');
+      notify(t('Your inquiry has been submitted.'), 'success');
     } catch {
-      notify('Unable to submit inquiry right now.', 'error');
+      setWhatsappFallbackUrl(buildManualWhatsAppFallback());
+      notify(t('Unable to submit inquiry right now.'), 'error');
     } finally {
+      inquiryInFlight.current = false;
       setSubmitting(false);
     }
   };
@@ -232,7 +276,7 @@ export function PropertyDetailPage() {
       return;
     }
     if (!user) {
-      notify('Please sign in to submit a review.', 'info');
+      notify(t('Please sign in to submit a review.'), 'info');
       return;
     }
     setRevSubmitting(true);
@@ -243,14 +287,14 @@ export function PropertyDetailPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        notify(data.error || 'Unable to post review.', 'error');
+        notify(t(data.error || 'Unable to post review.'), 'error');
         return;
       }
       setReviews((prev) => [data.review, ...prev]);
       setRevComment('');
-      notify('Review published.', 'success');
+      notify(t('Review published.'), 'success');
     } catch {
-      notify('Unable to post review.', 'error');
+      notify(t('Unable to post review.'), 'error');
     } finally {
       setRevSubmitting(false);
     }
@@ -259,9 +303,9 @@ export function PropertyDetailPage() {
   const handleShare = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      notify('Property link copied to clipboard.', 'success');
+      notify(t('Property link copied to clipboard.'), 'success');
     } catch {
-      notify('Unable to copy link.', 'error');
+      notify(t('Unable to copy link.'), 'error');
     }
   };
 
@@ -280,6 +324,7 @@ export function PropertyDetailPage() {
   };
 
   return (
+    <LocalizedContent>
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {property.isDemo && (
         <div className="mb-5 rounded-md border border-[#C9A227]/40 bg-[#F8F8F6] px-4 py-3 text-sm text-[#111111]" role="note">
@@ -292,7 +337,7 @@ export function PropertyDetailPage() {
           to="/properties"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#777777] hover:text-[#111111]"
         >
-          <ArrowLeft className="h-4 w-4" /> Back to Listings
+          <ArrowLeft className="h-4 w-4" /> {t('Back to Listings')}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -300,7 +345,7 @@ export function PropertyDetailPage() {
             onClick={handleShare}
             className="inline-flex items-center gap-1.5 rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F8F8F6] cursor-pointer"
           >
-            <Share2 className="h-3.5 w-3.5" /> Share
+            <Share2 className="h-3.5 w-3.5" /> {t('Share')}
           </button>
           <button
             type="button"
@@ -313,7 +358,7 @@ export function PropertyDetailPage() {
                 : 'border-[#EAEAEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F8F8F6]'
             } ${property.isDemo ? 'cursor-not-allowed opacity-50' : ''}`}
           >
-            <ArrowLeftRight className="h-3.5 w-3.5" /> {property.isCompared ? 'Comparing' : 'Compare'}
+            <ArrowLeftRight className="h-3.5 w-3.5" /> {property.isCompared ? t('Comparing') : t('Compare')}
           </button>
           <button
             type="button"
@@ -327,7 +372,7 @@ export function PropertyDetailPage() {
             } ${property.isDemo ? 'cursor-not-allowed opacity-50' : ''}`}
           >
             <Heart className={`h-3.5 w-3.5 ${property.isFavorited ? 'fill-[#C9A227] text-[#C9A227]' : ''} ${heartPulse ? 'anim-heart-pop' : ''}`} />
-            {property.isFavorited ? 'Saved' : 'Save'}
+            {property.isFavorited ? t('Saved') : t('Save')}
           </button>
         </div>
       </div>
@@ -338,20 +383,20 @@ export function PropertyDetailPage() {
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#777777]">
             <span className="font-semibold text-[#111111]">{statusLabel(property.listingType)}</span>
             <span aria-hidden="true">·</span>
-            <span>{property.categoryName}</span>
+            <span>{t(property.categoryName || 'Property')}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">Ref: {property.referenceCode}</span>
             {property.isVerified && (
               <>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1 font-semibold text-[#219653]">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Verified Listing
+                  <ShieldCheck className="h-3.5 w-3.5" /> {t('Verified Listing')}
                 </span>
               </>
             )}
           </div>
           <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111]">
-            {property.title}
+            {t(property.title)}
           </h1>
           <p className="mt-1.5 flex items-center gap-1.5 text-sm text-[#777777]">
             <MapPin className="h-4 w-4 shrink-0 text-[#C9A227]" />
@@ -388,7 +433,7 @@ export function PropertyDetailPage() {
                 <SafeImage
                   key={currentImage?.url || activeIdx}
                   src={currentImage?.url}
-                  alt={currentImage?.caption || property.title}
+                  alt={t(currentImage?.caption || property.title)}
                   loading="eager"
                   className="anim-fade-in h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                 />
@@ -425,7 +470,7 @@ export function PropertyDetailPage() {
               )}
               {currentImage?.caption && (
                 <p className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-sm bg-[#111111]/80 px-2.5 py-1 text-xs text-white backdrop-blur-sm">
-                  {currentImage.caption}
+                  {t(currentImage.caption)}
                 </p>
               )}
             </div>
@@ -451,17 +496,17 @@ export function PropertyDetailPage() {
           {/* Specifications */}
           <Reveal>
             <section className="rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-6">
-              <h2 className="text-lg font-bold text-[#111111]">Property Specifications</h2>
+              <h2 className="text-lg font-bold text-[#111111]">{t('Property Specifications')}</h2>
               <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
                 {[
-                  { icon: BedDouble, label: 'Bedrooms', value: property.bedrooms },
-                  { icon: Bath, label: 'Bathrooms', value: property.bathrooms },
-                  { icon: Utensils, label: 'Kitchens', value: property.kitchens },
-                  { icon: Layers, label: 'Floors', value: property.floors },
-                  { icon: Maximize2, label: 'Total Area', value: formatArea(property.area, property.areaUnit) },
-                  { icon: Calendar, label: 'Built Year', value: property.constructionYear || '—' },
-                  { icon: ShieldCheck, label: 'Furnishing', value: statusLabel(property.furnishingStatus) },
-                  { icon: MapPin, label: 'Category', value: property.categoryName || 'Property' },
+                  { icon: BedDouble, label: t('Bedrooms'), value: property.bedrooms },
+                  { icon: Bath, label: t('Bathrooms'), value: property.bathrooms },
+                  { icon: Utensils, label: t('Kitchens'), value: property.kitchens },
+                  { icon: Layers, label: t('Floors'), value: property.floors },
+                  { icon: Maximize2, label: t('Total Area'), value: formatArea(property.area, property.areaUnit) },
+                  { icon: Calendar, label: t('Built Year'), value: property.constructionYear || '—' },
+                  { icon: ShieldCheck, label: t('Furnishing'), value: t(statusLabel(property.furnishingStatus)) },
+                  { icon: MapPin, label: t('Category'), value: t(property.categoryName || 'Property') },
                 ].map((spec) => (
                   <div
                     key={spec.label}
@@ -480,9 +525,9 @@ export function PropertyDetailPage() {
           {/* Description */}
           <Reveal>
             <section className="rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-6">
-              <h2 className="text-lg font-bold text-[#111111]">Overview & Description</h2>
+              <h2 className="text-lg font-bold text-[#111111]">{t('Overview & Description')}</h2>
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#111111]">
-                {property.description}
+                {t(property.description)}
               </p>
             </section>
           </Reveal>
@@ -491,7 +536,7 @@ export function PropertyDetailPage() {
           {property.amenities && property.amenities.length > 0 && (
             <Reveal>
               <section className="rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-6">
-                <h2 className="text-lg font-bold text-[#111111]">Available Amenities</h2>
+                <h2 className="text-lg font-bold text-[#111111]">{t('Available Amenities')}</h2>
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {property.amenities.map((am) => (
                     <div key={am.id} className="flex items-center gap-2 text-sm text-[#111111]">
@@ -507,13 +552,13 @@ export function PropertyDetailPage() {
           {/* Location Map */}
           <Reveal>
             <section>
-              <h2 className="mb-3 text-lg font-bold text-[#111111]">Location & Neighborhood</h2>
+              <h2 className="mb-3 text-lg font-bold text-[#111111]">{t('Location & Neighborhood')}</h2>
               <LocationMap
                 address={property.address}
                 city={property.locationCity}
                 latitude={property.latitude}
                 longitude={property.longitude}
-                title={property.title}
+                title={t(property.title)}
               />
             </section>
           </Reveal>
@@ -527,10 +572,10 @@ export function PropertyDetailPage() {
 
           {/* Reviews */}
           <section className="rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-6">
-            <h2 className="text-lg font-bold text-[#111111]">Property Reviews ({reviews.length})</h2>
+            <h2 className="text-lg font-bold text-[#111111]">{t('Property Reviews')} ({reviews.length})</h2>
             <div className="mt-4 space-y-4">
               {reviews.length === 0 ? (
-                <p className="text-sm text-[#777777]">No reviews yet. Be the first to share feedback.</p>
+                <p className="text-sm text-[#777777]">{t('No reviews yet. Be the first to share feedback.')}</p>
               ) : (
                 reviews.map((r) => (
                   <div key={r.id} className="border-b border-[#EAEAEA] pb-4 last:border-b-0 last:pb-0">
@@ -550,9 +595,9 @@ export function PropertyDetailPage() {
 
             {user && !property.isDemo && (
               <form onSubmit={handleReview} className="mt-6 border-t border-[#EAEAEA] pt-5 space-y-3">
-                <h3 className="text-sm font-bold text-[#111111]">Leave a Review</h3>
+                <h3 className="text-sm font-bold text-[#111111]">{t('Leave a Review')}</h3>
                 <div className="flex items-center gap-2">
-                  <label className="text-xs text-[#777777]" htmlFor="rev-rating">Rating</label>
+                  <label className="text-xs text-[#777777]" htmlFor="rev-rating">{t('Rating')}</label>
                   <select
                     id="rev-rating"
                     value={revRating}
@@ -569,7 +614,7 @@ export function PropertyDetailPage() {
                   required
                   value={revComment}
                   onChange={(e) => setRevComment(e.target.value)}
-                  placeholder="Share your impression of the property or documentation..."
+                  placeholder={t('Share your impression of the property or documentation...')}
                   className="w-full rounded-md border border-[#EAEAEA] p-3 text-sm focus:border-[#252525] focus:outline-none"
                 />
                 <button
@@ -577,7 +622,7 @@ export function PropertyDetailPage() {
                   disabled={revSubmitting}
                   className="rounded-md bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#252525] disabled:opacity-50 cursor-pointer"
                 >
-                  {revSubmitting ? 'Posting...' : 'Post Review'}
+                  {revSubmitting ? t('Posting...') : t('Post Review')}
                 </button>
               </form>
             )}
@@ -607,7 +652,7 @@ export function PropertyDetailPage() {
                       : property.agentName || property.contactName || 'CHAUDHAR AZHAR UNIPESSOAL LDA'}
                   </p>
                   <p className="text-xs text-[#777777] truncate">
-                    {property.isDemo ? 'No advisor assigned' : property.agentDesignation || 'Listing Advisor'}
+                    {property.isDemo ? t('No advisor assigned') : property.agentDesignation || t('Listing Advisor')}
                   </p>
                   {property.agentVerified && (
                     <p className="mt-0.5 text-xs font-medium text-[#219653]">Verified Advisor</p>
@@ -621,7 +666,7 @@ export function PropertyDetailPage() {
                     href={`tel:${(property.agentPhone || property.contactPhone || '').replace(/[^\d+]/g, '')}`}
                     className="inline-flex flex-1 min-w-[120px] items-center justify-center gap-1.5 rounded-md border border-[#111111] px-3 py-2 text-xs font-semibold text-[#111111] hover:bg-[#F8F8F6] whitespace-nowrap"
                   >
-                    <Phone className="h-3.5 w-3.5" /> Call Agent
+                    <Phone className="h-3.5 w-3.5" /> {t('Call Agent')}
                   </a>
                 )}
                 {waUrl && (
@@ -631,37 +676,72 @@ export function PropertyDetailPage() {
                     rel="noopener noreferrer"
                     className="inline-flex flex-1 min-w-[120px] items-center justify-center gap-1.5 rounded-md bg-[#219653] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1B7E45] whitespace-nowrap"
                   >
-                    <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                    <MessageCircle className="h-3.5 w-3.5" /> {t('WhatsApp')}
                   </a>
                 )}
               </div>
 
               <div className="mt-6">
-                <h2 className="text-base font-bold text-[#111111]">Send Property Inquiry</h2>
+                <h2 className="text-base font-bold text-[#111111]">{t('Send Property Inquiry')}</h2>
                 {property.isDemo ? (
                   <p className="mt-3 rounded-md border border-[#EAEAEA] bg-[#F8F8F6] p-4 text-sm text-[#777777]">
-                    Inquiries are disabled for fictional demonstration listings.
+                    {t('Inquiries are disabled for fictional demonstration listings.')}
                   </p>
                 ) : inqSent ? (
                   <div className="anim-fade-up mt-3 rounded-md border border-[#219653]/30 bg-[#219653]/5 p-4 text-sm text-[#111111]">
-                    Thank you! Your inquiry has been saved and routed to the advisor.
+                    {t('Thank you! Your inquiry has been sent to our team about this property.')}
+                    {whatsappFallbackUrl && (
+                      <a
+                        href={whatsappFallbackUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-3 inline-flex rounded-md bg-[#219653] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1B7E45]"
+                      >
+                        {t('Send these details via WhatsApp')}
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => setInqSent(false)}
                       className="mt-2 block text-xs font-semibold text-[#8C6D11] hover:text-[#111111] cursor-pointer"
                     >
-                      Send another message
+                      {t('Send another message')}
                     </button>
+                  </div>
+                ) : inquiryDeliveryError ? (
+                  <div role="alert" className="mt-3 rounded-md border border-[#DC3545]/30 bg-[#DC3545]/5 p-4 text-sm text-[#111111]">
+                    <p>{t(inquiryDeliveryError)}</p>
+                    {whatsappFallbackUrl && (
+                      <a
+                        href={whatsappFallbackUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-3 inline-flex rounded-md bg-[#219653] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1B7E45]"
+                      >
+                        {t('Send these details via WhatsApp')}
+                      </a>
+                    )}
                   </div>
                 ) : (
                   <form onSubmit={handleInquiry} className="mt-3 space-y-3">
+                    <label className="pointer-events-none absolute -left-[10000px] h-px w-px overflow-hidden" aria-hidden="true">
+                      Website
+                      <input
+                        type="text"
+                        name="website"
+                        autoComplete="off"
+                        tabIndex={-1}
+                        value={inquiryWebsite}
+                        onChange={(e) => setInquiryWebsite(e.target.value)}
+                      />
+                    </label>
                     <input
                       type="text"
                       required
                       value={inqName}
                       onChange={(e) => setInqName(e.target.value)}
-                      placeholder="Full name"
-                      aria-label="Full name"
+                      placeholder={t('Full name')}
+                      aria-label={t('Full name')}
                       className="w-full rounded-md border border-[#EAEAEA] px-3 py-2 text-sm focus:border-[#252525] focus:outline-none"
                     />
                     <input
@@ -669,15 +749,15 @@ export function PropertyDetailPage() {
                       required
                       value={inqEmail}
                       onChange={(e) => setInqEmail(e.target.value)}
-                      placeholder="Email address"
-                      aria-label="Email address"
+                      placeholder={t('Email address')}
+                      aria-label={t('Email address')}
                       className="w-full rounded-md border border-[#EAEAEA] px-3 py-2 text-sm focus:border-[#252525] focus:outline-none"
                     />
                     <input
                       type="tel"
                       value={inqPhone}
                       onChange={(e) => setInqPhone(e.target.value)}
-                      placeholder="Phone number (optional)"
+                      placeholder={t('Phone number (optional)')}
                       aria-label="Phone number"
                       className="w-full rounded-md border border-[#EAEAEA] px-3 py-2 text-sm focus:border-[#252525] focus:outline-none"
                     />
@@ -686,7 +766,7 @@ export function PropertyDetailPage() {
                       required
                       value={inqMsg}
                       onChange={(e) => setInqMsg(e.target.value)}
-                      placeholder="Tell us when you'd like to tour or ask a question..."
+                      placeholder={t('Tell us when you would like to tour or ask a question...')}
                       aria-label="Message"
                       className="w-full rounded-md border border-[#EAEAEA] px-3 py-2 text-sm focus:border-[#252525] focus:outline-none"
                     />
@@ -695,8 +775,18 @@ export function PropertyDetailPage() {
                       disabled={submitting}
                       className="w-full rounded-md bg-[#C9A227] px-4 py-2.5 text-sm font-semibold text-[#111111] font-bold hover:bg-[#E4C76B] disabled:opacity-60 cursor-pointer"
                     >
-                      {submitting ? 'Sending...' : 'Send Inquiry'}
+                      {submitting ? t('Sending...') : t('Send Inquiry')}
                     </button>
+                    {whatsappFallbackUrl && (
+                      <a
+                        href={whatsappFallbackUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex rounded-md bg-[#219653] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1B7E45]"
+                      >
+                        {t('Send these details via WhatsApp')}
+                      </a>
+                    )}
                   </form>
                 )}
               </div>
@@ -709,7 +799,7 @@ export function PropertyDetailPage() {
       {similar.length > 0 && (
         <section className="mt-16 border-t border-[#EAEAEA] pt-12">
           <Reveal>
-            <h2 className="text-2xl font-bold text-[#111111]">Similar Properties</h2>
+            <h2 className="text-2xl font-bold text-[#111111]">{t('Similar Properties')}</h2>
           </Reveal>
           <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
             {similar.map((sp, i) => (
@@ -773,11 +863,11 @@ export function PropertyDetailPage() {
             <SafeImage
               key={currentImage.url}
               src={currentImage.url}
-              alt={currentImage.caption || property.title}
+              alt={t(currentImage.caption || property.title)}
               className="mx-auto max-h-[78vh] w-auto max-w-full rounded-md object-contain shadow-2xl"
             />
             <div className="mt-3 flex items-center justify-between gap-4 text-xs text-white/80">
-              <span>{currentImage.caption || property.title}</span>
+              <span>{t(currentImage.caption || property.title)}</span>
               <span className="font-mono tabular-nums text-[#E4C76B]">
                 {activeIdx + 1} / {gallery.length}
               </span>
@@ -787,5 +877,6 @@ export function PropertyDetailPage() {
         document.body,
       )}
     </div>
+    </LocalizedContent>
   );
 }

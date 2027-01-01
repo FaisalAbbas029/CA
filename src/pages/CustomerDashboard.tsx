@@ -23,6 +23,7 @@ import type {
   SavedSearchItem,
 } from '../types';
 import { formatArea, formatCurrency, statusLabel } from '../utils/propertyMath';
+import { LocalizedContent } from '../context/LocaleContext';
 
 type TabKey =
   | 'overview'
@@ -98,6 +99,7 @@ export function CustomerDashboard() {
 
   if (!user) {
     return (
+      <LocalizedContent>
       <div className="mx-auto max-w-lg px-4 py-20 text-center">
         <h1 className="text-2xl font-bold text-[#111111]">Sign in to access your dashboard</h1>
         <p className="mt-2 text-sm text-[#777777]">Manage favorites, inquiries, comparisons, and property alerts.</p>
@@ -105,6 +107,7 @@ export function CustomerDashboard() {
           Sign In
         </Link>
       </div>
+      </LocalizedContent>
     );
   }
 
@@ -175,6 +178,7 @@ export function CustomerDashboard() {
   ];
 
   return (
+    <LocalizedContent>
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Sidebar */}
@@ -468,5 +472,6 @@ export function CustomerDashboard() {
         </main>
       </div>
     </div>
+    </LocalizedContent>
   );
 }

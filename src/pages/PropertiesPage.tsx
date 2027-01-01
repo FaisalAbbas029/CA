@@ -6,12 +6,14 @@ import { PropertyCard } from '../components/PropertyCard';
 import { PropertyMapDiscovery } from '../components/PropertyMapDiscovery';
 import { PropertyCardSkeleton } from '../components/Motion';
 import { useAuth } from '../context/AuthContext';
+import { LocalizedContent, useTranslation } from '../context/LocaleContext';
 import { authFetch, optionalAuthFetch } from '../lib/firebase';
 import type { LocationItem, PropertyCategory, PropertySummary } from '../types';
 import { formatCurrency, statusLabel } from '../utils/propertyMath';
 import { useSeoMeta } from '../utils/seo';
 
 export function PropertiesPage() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, notify } = useAuth();
 
@@ -57,12 +59,12 @@ export function PropertiesPage() {
 
   const pageHeading =
     listingType === 'sale'
-      ? 'Properties for Sale'
+      ? t('Properties for Sale')
       : listingType === 'rent'
-        ? 'Properties for Rent'
+        ? t('Properties for Rent')
         : listingType === 'commercial'
-          ? 'Commercial Real Estate'
-          : 'Explore Properties';
+          ? t('Commercial Real Estate')
+          : t('Explore Properties');
 
   useSeoMeta({
     title: pageHeading,
@@ -84,26 +86,26 @@ export function PropertiesPage() {
 
   const activeFilterChips = useMemo(() => {
     const chips: Array<{ key: string; label: string }> = [];
-    if (q) chips.push({ key: 'q', label: `Search: ${q}` });
-    if (listingType) chips.push({ key: 'listingType', label: `Type: ${statusLabel(listingType)}` });
+    if (q) chips.push({ key: 'q', label: `${t('Search')}: ${q}` });
+    if (listingType) chips.push({ key: 'listingType', label: `${t('Type')}: ${t(statusLabel(listingType))}` });
     if (category) {
       const cat = categories.find((c) => c.slug === category);
-      chips.push({ key: 'category', label: `Category: ${cat?.name || category}` });
+      chips.push({ key: 'category', label: `${t('Category')}: ${cat?.name || category}` });
     }
     if (location) {
       const loc = locations.find((l) => l.slug === location);
       const label = loc ? (loc.neighborhood ? `${loc.neighborhood}, ${loc.city}` : loc.city) : location;
-      chips.push({ key: 'location', label: `Location: ${label}` });
+      chips.push({ key: 'location', label: `${t('Location')}: ${label}` });
     }
-    if (minPrice) chips.push({ key: 'minPrice', label: `Min ${formatCurrency(minPrice, demoMode ? 'EUR' : 'USD')}` });
-    if (maxPrice) chips.push({ key: 'maxPrice', label: `Max ${formatCurrency(maxPrice, demoMode ? 'EUR' : 'USD')}` });
-    if (bedrooms) chips.push({ key: 'bedrooms', label: `${bedrooms}+ Beds` });
-    if (bathrooms) chips.push({ key: 'bathrooms', label: `${bathrooms}+ Baths` });
-    if (minArea) chips.push({ key: 'minArea', label: `Min ${Number(minArea).toLocaleString()} ${demoMode ? 'm²' : 'sq ft'}` });
-    if (maxArea) chips.push({ key: 'maxArea', label: `Max ${Number(maxArea).toLocaleString()} ${demoMode ? 'm²' : 'sq ft'}` });
-    if (furnishing) chips.push({ key: 'furnishing', label: statusLabel(furnishing) });
-    if (verified) chips.push({ key: 'verified', label: 'Verified Only' });
-    if (featured) chips.push({ key: 'featured', label: 'Featured Only' });
+    if (minPrice) chips.push({ key: 'minPrice', label: `${t('Min')} ${formatCurrency(minPrice, demoMode ? 'EUR' : 'USD')}` });
+    if (maxPrice) chips.push({ key: 'maxPrice', label: `${t('Max')} ${formatCurrency(maxPrice, demoMode ? 'EUR' : 'USD')}` });
+    if (bedrooms) chips.push({ key: 'bedrooms', label: `${bedrooms}+ ${t('Beds')}` });
+    if (bathrooms) chips.push({ key: 'bathrooms', label: `${bathrooms}+ ${t('Baths')}` });
+    if (minArea) chips.push({ key: 'minArea', label: `${t('Min')} ${Number(minArea).toLocaleString()} ${demoMode ? 'm²' : 'sq ft'}` });
+    if (maxArea) chips.push({ key: 'maxArea', label: `${t('Max')} ${Number(maxArea).toLocaleString()} ${demoMode ? 'm²' : 'sq ft'}` });
+    if (furnishing) chips.push({ key: 'furnishing', label: t(statusLabel(furnishing)) });
+    if (verified) chips.push({ key: 'verified', label: t('Verified listings only') });
+    if (featured) chips.push({ key: 'featured', label: t('Featured only') });
     return chips;
   }, [
     q,
@@ -122,6 +124,7 @@ export function PropertiesPage() {
     furnishing,
     verified,
     featured,
+    t,
   ]);
 
   const loadMetadata = useCallback(async () => {
@@ -142,18 +145,18 @@ export function PropertiesPage() {
       const qs = new URLSearchParams(searchParams);
       if (!qs.has('pageSize')) qs.set('pageSize', '9');
       const res = await optionalAuthFetch(`/api/properties?${qs.toString()}`);
-      if (!res.ok) throw new Error('Failed to fetch listings.');
+      if (!res.ok) throw new Error(t('Failed to fetch listings.'));
       const data = await res.json();
       setProperties(data.properties || []);
       setTotal(data.total ?? 0);
       setTotalPages(data.totalPages ?? 1);
       setDemoMode(data.demoMode === true);
     } catch {
-      setError('Unable to load property listings right now. Please try again.');
+      setError(t('Unable to load property listings right now. Please try again.'));
     } finally {
       setLoading(false);
     }
-  }, [searchParams]);
+  }, [searchParams, t]);
 
   useEffect(() => {
     void loadMetadata();
@@ -174,17 +177,17 @@ export function PropertiesPage() {
 
   const handleSaveAlert = async () => {
     if (demoMode) {
-      notify('Search alerts are disabled in the demonstration catalog.', 'info');
+      notify(t('Search alerts are disabled in the demonstration catalog.'), 'info');
       return;
     }
     if (!user) {
-      notify('Please sign in to save property alerts.', 'info');
+      notify(t('Please sign in to save property alerts.'), 'info');
       return;
     }
     const labelParts = [
       listingType ? listingType.toUpperCase() : 'All',
-      category || 'All Types',
-      location || q || 'Any Location',
+      category || t('All Types'),
+      location || q || t('Any Location'),
     ];
     const criteria: Record<string, string | number | boolean> = {};
     searchParams.forEach((v, k) => {
@@ -196,31 +199,31 @@ export function PropertiesPage() {
         body: JSON.stringify({ name: labelParts.join(' · '), criteria, emailAlerts: true }),
       });
       if (res.ok) {
-        notify('Property alert saved to your dashboard.', 'success');
+        notify(t('Property alert saved to your dashboard.'), 'success');
       } else {
-        notify('Unable to save property alert.', 'error');
+        notify(t('Unable to save property alert.'), 'error');
       }
     } catch {
-      notify('Unable to save property alert.', 'error');
+      notify(t('Unable to save property alert.'), 'error');
     }
   };
 
   const filterPanel = (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold text-[#111111]">Filters</h2>
+        <h2 className="text-sm font-bold text-[#111111]">{t('Filters')}</h2>
         <button
           type="button"
           onClick={clearFilters}
           className="inline-flex items-center gap-1 text-xs font-semibold text-[#8C6D11] hover:text-[#111111] transition-colors cursor-pointer"
         >
-          <RotateCcw className="h-3.5 w-3.5" /> Clear all
+          <RotateCcw className="h-3.5 w-3.5" /> {t('Clear all')}
         </button>
       </div>
 
       <div>
         <label className="block text-xs font-semibold text-[#111111]" htmlFor="f-q">
-          Keyword or Ref ID
+          {t('Keyword or Ref ID')}
         </label>
         <div className="relative mt-1.5">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" />
@@ -235,7 +238,7 @@ export function PropertiesPage() {
               updateParam('q', e.target.value);
               setAutocompleteOpen(true);
             }}
-            placeholder="City, title, or ref ID"
+            placeholder={t('City, title, or ref ID')}
             aria-autocomplete="list"
             aria-expanded={autocompleteOpen && locationSuggestions.length > 0}
             className="w-full rounded-md border border-[#EAEAEA] py-2 pl-9 pr-3 text-sm focus:border-[#252525] focus:outline-none"
@@ -243,7 +246,7 @@ export function PropertiesPage() {
           {autocompleteOpen && locationSuggestions.length > 0 && (
             <ul
               role="listbox"
-              aria-label="Matching locations"
+              aria-label={t('Matching locations')}
               className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-md border border-[#EAEAEA] bg-[#FFFFFF] py-1 shadow-lg"
             >
               {locationSuggestions.map((loc) => {
@@ -278,7 +281,7 @@ export function PropertiesPage() {
 
       <div>
         <label className="block text-xs font-semibold text-[#111111]" htmlFor="f-type">
-          Listing Type
+          {t('Listing Type')}
         </label>
         <select
           id="f-type"
@@ -286,16 +289,16 @@ export function PropertiesPage() {
           onChange={(e) => updateParam('listingType', e.target.value)}
           className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm focus:border-[#252525] focus:outline-none"
         >
-          <option value="">All Listing Types</option>
-          <option value="sale">For Sale</option>
-          <option value="rent">For Rent</option>
-          <option value="commercial">Commercial</option>
+          <option value="">{t('All Listing Types')}</option>
+          <option value="sale">{t('For Sale')}</option>
+          <option value="rent">{t('For Rent')}</option>
+          <option value="commercial">{t('Commercial')}</option>
         </select>
       </div>
 
       <div>
         <label className="block text-xs font-semibold text-[#111111]" htmlFor="f-cat">
-          Property Category
+          {t('Property Category')}
         </label>
         <select
           id="f-cat"
@@ -303,7 +306,7 @@ export function PropertiesPage() {
           onChange={(e) => updateParam('category', e.target.value)}
           className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm focus:border-[#252525] focus:outline-none"
         >
-          <option value="">All Categories</option>
+          <option value="">{t('All Categories')}</option>
           {categories.map((c) => (
             <option key={c.id} value={c.slug}>
               {c.name}
@@ -314,7 +317,7 @@ export function PropertiesPage() {
 
       <div>
         <label className="block text-xs font-semibold text-[#111111]" htmlFor="f-loc">
-          Location
+          {t('Location')}
         </label>
         <select
           id="f-loc"
@@ -322,7 +325,7 @@ export function PropertiesPage() {
           onChange={(e) => updateParam('location', e.target.value)}
           className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm focus:border-[#252525] focus:outline-none"
         >
-          <option value="">All Locations</option>
+          <option value="">{t('All Locations')}</option>
           {locations.map((l) => (
             <option key={l.id} value={l.slug}>
               {l.neighborhood ? `${l.neighborhood}, ${l.city}` : l.city}
@@ -333,7 +336,7 @@ export function PropertiesPage() {
 
       <div>
         <span className="block text-xs font-semibold text-[#111111]">
-          Price Range{demoMode ? ' (EUR)' : ''}
+          {t('Price Range')}{demoMode ? ' (EUR)' : ''}
         </span>
         <div className="mt-1.5 grid grid-cols-2 gap-2">
           <input
@@ -341,8 +344,8 @@ export function PropertiesPage() {
             min={0}
             value={minPrice}
             onChange={(e) => updateParam('minPrice', e.target.value)}
-            placeholder="Min"
-            aria-label="Minimum price"
+            placeholder={t('Min')}
+            aria-label={t('Minimum price')}
             className="w-full rounded-md border border-[#EAEAEA] px-2.5 py-2 text-sm tabular-nums focus:border-[#252525] focus:outline-none"
           />
           <input
@@ -350,8 +353,8 @@ export function PropertiesPage() {
             min={0}
             value={maxPrice}
             onChange={(e) => updateParam('maxPrice', e.target.value)}
-            placeholder="Max"
-            aria-label="Maximum price"
+            placeholder={t('Max')}
+            aria-label={t('Maximum price')}
             className="w-full rounded-md border border-[#EAEAEA] px-2.5 py-2 text-sm tabular-nums focus:border-[#252525] focus:outline-none"
           />
         </div>
@@ -360,7 +363,7 @@ export function PropertiesPage() {
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label className="block text-xs font-semibold text-[#111111]" htmlFor="f-beds">
-            Min Beds
+            {t('Min Beds')}
           </label>
           <select
             id="f-beds"
@@ -368,7 +371,7 @@ export function PropertiesPage() {
             onChange={(e) => updateParam('bedrooms', e.target.value)}
             className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-2 text-sm focus:border-[#252525] focus:outline-none"
           >
-            <option value="">Any</option>
+            <option value="">{t('Any')}</option>
             {[1, 2, 3, 4, 5].map((n) => (
               <option key={n} value={n}>{n}+</option>
             ))}
@@ -376,7 +379,7 @@ export function PropertiesPage() {
         </div>
         <div>
           <label className="block text-xs font-semibold text-[#111111]" htmlFor="f-baths">
-            Min Baths
+            {t('Min Baths')}
           </label>
           <select
             id="f-baths"
@@ -384,7 +387,7 @@ export function PropertiesPage() {
             onChange={(e) => updateParam('bathrooms', e.target.value)}
             className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-2 text-sm focus:border-[#252525] focus:outline-none"
           >
-            <option value="">Any</option>
+            <option value="">{t('Any')}</option>
             {[1, 2, 3, 4].map((n) => (
               <option key={n} value={n}>{n}+</option>
             ))}
@@ -394,7 +397,7 @@ export function PropertiesPage() {
 
       <div>
         <span className="block text-xs font-semibold text-[#111111]">
-          Area{demoMode ? ' (m²)' : ''}
+          {t('Area')}{demoMode ? ' (m²)' : ''}
         </span>
         <div className="mt-1.5 grid grid-cols-2 gap-2">
           <input
@@ -402,8 +405,8 @@ export function PropertiesPage() {
             min={0}
             value={minArea}
             onChange={(e) => updateParam('minArea', e.target.value)}
-            placeholder="Min"
-            aria-label="Minimum area"
+            placeholder={t('Min')}
+            aria-label={t('Minimum area')}
             className="w-full rounded-md border border-[#EAEAEA] px-2.5 py-2 text-sm tabular-nums focus:border-[#252525] focus:outline-none"
           />
           <input
@@ -411,8 +414,8 @@ export function PropertiesPage() {
             min={0}
             value={maxArea}
             onChange={(e) => updateParam('maxArea', e.target.value)}
-            placeholder="Max"
-            aria-label="Maximum area"
+            placeholder={t('Max')}
+            aria-label={t('Maximum area')}
             className="w-full rounded-md border border-[#EAEAEA] px-2.5 py-2 text-sm tabular-nums focus:border-[#252525] focus:outline-none"
           />
         </div>
@@ -420,7 +423,7 @@ export function PropertiesPage() {
 
       <div>
         <label className="block text-xs font-semibold text-[#111111]" htmlFor="f-furn">
-          Furnishing
+          {t('Furnishing')}
         </label>
         <select
           id="f-furn"
@@ -428,10 +431,10 @@ export function PropertiesPage() {
           onChange={(e) => updateParam('furnishing', e.target.value)}
           className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm focus:border-[#252525] focus:outline-none"
         >
-          <option value="">Any Status</option>
-          <option value="furnished">Furnished</option>
-          <option value="semi_furnished">Semi-Furnished</option>
-          <option value="unfurnished">Unfurnished</option>
+          <option value="">{t('Any Status')}</option>
+          <option value="furnished">{t('Furnished')}</option>
+          <option value="semi_furnished">{t('Semi-Furnished')}</option>
+          <option value="unfurnished">{t('Unfurnished')}</option>
         </select>
       </div>
 
@@ -443,7 +446,7 @@ export function PropertiesPage() {
             onChange={(e) => updateParam('verified', e.target.checked ? 'true' : '')}
             className="h-4 w-4 rounded border-[#EAEAEA] accent-[#111111]"
           />
-          Verified listings only
+          {t('Verified listings only')}
         </label>
         <label className="flex items-center gap-2 text-sm text-[#111111] cursor-pointer">
           <input
@@ -452,7 +455,7 @@ export function PropertiesPage() {
             onChange={(e) => updateParam('featured', e.target.checked ? 'true' : '')}
             className="h-4 w-4 rounded border-[#EAEAEA] accent-[#111111]"
           />
-          Featured only
+          {t('Featured only')}
         </label>
       </div>
 
@@ -460,31 +463,32 @@ export function PropertiesPage() {
         type="button"
         onClick={handleSaveAlert}
         disabled={demoMode}
-        title={demoMode ? 'Search alerts are disabled in demo mode.' : undefined}
+        title={demoMode ? t('Search alerts are disabled in demo mode.') : undefined}
         className={`flex w-full items-center justify-center gap-2 rounded-md border border-[#111111] px-3 py-2 text-xs font-semibold text-[#111111] transition-colors ${
           demoMode ? 'cursor-not-allowed opacity-50' : 'hover:bg-[#111111] hover:text-white cursor-pointer'
         }`}
       >
-        <BellPlus className="h-4 w-4" /> {demoMode ? 'Alerts disabled in demo' : 'Save Search Alert'}
+        <BellPlus className="h-4 w-4" /> {demoMode ? t('Alerts disabled in demo') : t('Save Search Alert')}
       </button>
     </div>
   );
 
   return (
+    <LocalizedContent>
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#EAEAEA] pb-6">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-[#111111]">
             {listingType === 'sale'
-              ? 'Properties for Sale'
+              ? t('Properties for Sale')
               : listingType === 'rent'
-                ? 'Properties for Rent'
+                ? t('Properties for Rent')
                 : listingType === 'commercial'
-                  ? 'Commercial Real Estate'
-                  : 'Explore Properties'}
+                  ? t('Commercial Real Estate')
+                  : t('Explore Properties')}
           </h1>
           <p className="mt-1 text-sm text-[#777777] tabular-nums">
-            {total} {total === 1 ? 'listing' : 'listings'} matched your criteria
+            {total} {t(total === 1 ? 'listing' : 'listings')} {t('matched your criteria')}
           </p>
         </div>
 
@@ -494,26 +498,26 @@ export function PropertiesPage() {
             onClick={() => setShowFiltersMobile(true)}
             className="inline-flex lg:hidden items-center gap-2 rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#111111] cursor-pointer"
           >
-            <SlidersHorizontal className="h-4 w-4" /> Filters
+            <SlidersHorizontal className="h-4 w-4" /> {t('Filters')}
           </button>
 
           <select
-            aria-label="Sort properties"
+            aria-label={t('Sort properties')}
             value={sort}
             onChange={(e) => updateParam('sort', e.target.value)}
             className="rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#111111] focus:border-[#252525] focus:outline-none"
           >
-            <option value="newest">Sort: Newest</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
-            <option value="popular">Most Popular</option>
+            <option value="newest">{t('Sort: Newest')}</option>
+            <option value="price_asc">{t('Price: Low to High')}</option>
+            <option value="price_desc">{t('Price: High to Low')}</option>
+            <option value="popular">{t('Most Popular')}</option>
           </select>
 
           <div className="flex items-center rounded-md border border-[#EAEAEA] bg-[#FFFFFF] p-0.5">
             <button
               type="button"
               onClick={() => setView('grid')}
-              aria-label="Grid view"
+              aria-label={t('Grid view')}
               aria-pressed={view === 'grid'}
               className={`rounded p-1.5 transition-colors duration-200 cursor-pointer ${
                 view === 'grid' ? 'bg-[#111111] text-[#E4C76B]' : 'text-[#777777] hover:text-[#111111]'
@@ -524,7 +528,7 @@ export function PropertiesPage() {
             <button
               type="button"
               onClick={() => setView('list')}
-              aria-label="List view"
+              aria-label={t('List view')}
               aria-pressed={view === 'list'}
               className={`rounded p-1.5 transition-colors duration-200 cursor-pointer ${
                 view === 'list' ? 'bg-[#111111] text-[#E4C76B]' : 'text-[#777777] hover:text-[#111111]'
@@ -535,7 +539,7 @@ export function PropertiesPage() {
             <button
               type="button"
               onClick={() => setView('map')}
-              aria-label="Map view"
+              aria-label={t('Map view')}
               aria-pressed={view === 'map'}
               className={`rounded p-1.5 transition-colors duration-200 cursor-pointer ${
                 view === 'map' ? 'bg-[#111111] text-[#E4C76B]' : 'text-[#777777] hover:text-[#111111]'
@@ -549,8 +553,8 @@ export function PropertiesPage() {
 
       {demoMode && (
         <div className="mt-5 rounded-md border border-[#C9A227]/40 bg-[#F8F8F6] px-4 py-3 text-sm text-[#111111]" role="note">
-          <span className="font-bold text-[#8C6D11]">Demonstration catalog.</span>{' '}
-          These fictional sample listings are not available inventory. Search and filters are active; saved alerts are disabled.
+          <span className="font-bold text-[#8C6D11]">{t('Demonstration catalog.')}</span>{' '}
+          {t('These fictional sample listings are not available inventory. Search and filters are active; saved alerts are disabled.')}
         </div>
       )}
 
@@ -565,7 +569,7 @@ export function PropertiesPage() {
         {/* Results Grid / List / Map */}
         <div className="lg:col-span-9">
           {activeFilterChips.length > 0 && (
-            <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="Active filters">
+            <div className="mb-5 flex flex-wrap items-center gap-2" aria-label={t('Active filters')}>
               {activeFilterChips.map((chip) => (
                 <button
                   key={chip.key}
@@ -582,7 +586,7 @@ export function PropertiesPage() {
                 onClick={clearFilters}
                 className="px-2 py-1 text-xs font-semibold text-[#8C6D11] hover:text-[#111111] transition-colors cursor-pointer"
               >
-                Clear all
+                {t('Clear all')}
               </button>
             </div>
           )}
@@ -610,16 +614,16 @@ export function PropertiesPage() {
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#F8F8F6] text-[#8C6D11] border border-[#EAEAEA]">
                 <Search className="h-5 w-5" />
               </div>
-              <h3 className="text-lg font-bold text-[#111111]">No matching properties found</h3>
+              <h3 className="text-lg font-bold text-[#111111]">{t('No matching properties found')}</h3>
               <p className="mt-2 text-sm text-[#777777]">
-                Adjust your price bracket, location, or category filters to see more listings.
+                {t('Adjust your price bracket, location, or category filters to see more listings.')}
               </p>
               <button
                 type="button"
                 onClick={clearFilters}
                 className="mt-5 rounded-md bg-[#111111] px-4 py-2 text-sm font-semibold text-white hover:bg-[#C9A227] hover:text-[#111111] transition-colors cursor-pointer"
               >
-                Reset All Filters
+                {t('Reset All Filters')}
               </button>
             </div>
           ) : view === 'map' ? (
@@ -656,10 +660,10 @@ export function PropertiesPage() {
                 onClick={() => updateParam('page', String(page - 1))}
                 className="rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#111111] disabled:opacity-40 cursor-pointer"
               >
-                Previous
+                {t('Previous')}
               </button>
               <span className="px-3 text-xs font-semibold text-[#777777] tabular-nums">
-                Page {page} of {totalPages}
+                {t('Page')} {page} {t('of')} {totalPages}
               </span>
               <button
                 type="button"
@@ -667,7 +671,7 @@ export function PropertiesPage() {
                 onClick={() => updateParam('page', String(page + 1))}
                 className="rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#111111] disabled:opacity-40 cursor-pointer"
               >
-                Next
+                {t('Next')}
               </button>
             </div>
           )}
@@ -683,11 +687,11 @@ export function PropertiesPage() {
           />
           <div className="anim-slide-left relative z-10 ml-auto flex h-full w-full max-w-xs flex-col overflow-y-auto bg-[#FFFFFF] p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between border-b border-[#EAEAEA] pb-3">
-              <span className="text-base font-bold text-[#111111]">Filter Properties</span>
+              <span className="text-base font-bold text-[#111111]">{t('Filter Properties')}</span>
               <button
                 type="button"
                 onClick={() => setShowFiltersMobile(false)}
-                aria-label="Close filters"
+                aria-label={t('Close filters')}
                 className="rounded-md p-1 text-[#777777] hover:bg-[#F8F8F6] hover:text-[#111111] transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
@@ -699,5 +703,6 @@ export function PropertiesPage() {
         document.body,
       )}
     </div>
+    </LocalizedContent>
   );
 }

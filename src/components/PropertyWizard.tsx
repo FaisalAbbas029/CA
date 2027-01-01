@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { authFetch } from '../lib/firebase';
 import type { AmenityItem, LocationItem, PropertyCategory, PropertySummary } from '../types';
 import { SafeImage } from './SafeImage';
+import { LocalizedContent } from '../context/LocaleContext';
 
 interface PropertyWizardProps {
   initialProperty?: PropertySummary | null;
@@ -196,6 +197,7 @@ export function PropertyWizard({ initialProperty, isAdmin = false, onSuccess, on
   };
 
   return (
+    <LocalizedContent>
     <div className="rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:p-6">
       {/* Stepper — horizontal scroll on mobile, wrap on desktop */}
       <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-3 border-b border-[#EAEAEA] sm:flex-wrap sm:overflow-visible">
@@ -586,5 +588,6 @@ export function PropertyWizard({ initialProperty, isAdmin = false, onSuccess, on
         </div>
       </div>
     </div>
+    </LocalizedContent>
   );
 }

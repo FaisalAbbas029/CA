@@ -12,6 +12,7 @@ import {
 
 test('demo mode requires the explicit true value', () => {
   const original = process.env['DEMO_MODE'];
+  const originalNodeEnv = process.env['NODE_ENV'];
   try {
     process.env['DEMO_MODE'] = 'true';
     assert.equal(isDemoModeEnabled(), true);
@@ -21,9 +22,16 @@ test('demo mode requires the explicit true value', () => {
     assert.equal(isDemoModeEnabled(), false);
     process.env['DEMO_MODE'] = 'false';
     assert.equal(isDemoModeEnabled(), false);
+    delete process.env['DEMO_MODE'];
+    process.env['NODE_ENV'] = 'production';
+    assert.equal(isDemoModeEnabled(), true);
+    process.env['DEMO_MODE'] = 'false';
+    assert.equal(isDemoModeEnabled(), false);
   } finally {
     if (original === undefined) delete process.env['DEMO_MODE'];
     else process.env['DEMO_MODE'] = original;
+    if (originalNodeEnv === undefined) delete process.env['NODE_ENV'];
+    else process.env['NODE_ENV'] = originalNodeEnv;
   }
 });
 

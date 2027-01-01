@@ -20,6 +20,7 @@ import { PropertyCardSkeleton, Reveal } from '../components/Motion';
 import { PropertyCard } from '../components/PropertyCard';
 import { SafeImage } from '../components/SafeImage';
 import { useAuth } from '../context/AuthContext';
+import { LocalizedContent, useTranslation } from '../context/LocaleContext';
 import type {
   AgentSummary,
   LocationItem,
@@ -38,6 +39,7 @@ import { useSeoMeta } from '../utils/seo';
 
 export function HomePage() {
   const { settings } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   useSeoMeta({
@@ -209,15 +211,16 @@ export function HomePage() {
   }, [heroSlides.length, pageHidden, reducedMotion, handleNextSlide]);
 
   const siteName = settings?.brand.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
-  const heroHeadline =
-    settings?.hero.headline || 'Refined real estate representation in Lisbon and beyond.';
-  const heroSub =
+  const heroHeadline = t(settings?.hero.headline || 'Refined real estate representation in Lisbon and beyond.');
+  const heroSub = t(
     settings?.hero.subheadline ||
-    'Explore residential homes, apartments, villas, rentals, and commercial spaces through a structured property marketplace.';
+      'Explore residential homes, apartments, villas, rentals, and commercial spaces through a structured property marketplace.',
+  );
 
   const currentTestimonial = testimonials[activeTestimonial] ?? testimonials[0] ?? null;
 
   return (
+    <LocalizedContent>
     <div>
       {/* Hero Section — Automatic cinematic background image slider with stationary content & search card */}
       <section
@@ -262,14 +265,14 @@ export function HomePage() {
                   to="/properties"
                   className="group inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-md bg-[#C9A227] px-5 py-3 text-sm font-bold text-[#111111] hover:bg-[#E4C76B] hover:shadow-lg hover:shadow-[#C9A227]/25"
                 >
-                  Explore Properties
+                  {t('Explore Properties')}
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
                 <Link
                   to="/contact"
                   className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-md border border-white/35 px-5 py-3 text-sm font-semibold text-white hover:border-[#E4C76B] hover:text-[#E4C76B] hover:bg-white/5"
                 >
-                  Contact Our Office
+                  {t('Contact Our Office')}
                 </Link>
               </div>
             </div>
@@ -281,10 +284,10 @@ export function HomePage() {
                 className="rounded-lg border border-white/15 bg-[#FFFFFF]/98 p-4 shadow-2xl sm:p-6 lg:p-7"
               >
                 <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-[#8C6D11]">
-                  Property Search
+                  {t('Property Search')}
                 </p>
                 <h2 className="mt-1 text-lg sm:text-xl font-extrabold text-[#111111]">
-                  Find your next property
+                  {t('Find your next property')}
                 </h2>
 
                 <div className="mt-4 sm:mt-5 flex items-center gap-1 rounded-md bg-[#F8F8F6] p-1 border border-[#EAEAEA]">
@@ -299,14 +302,14 @@ export function HomePage() {
                           : 'text-[#777777] hover:text-[#111111]'
                       }`}
                     >
-                      {tab === 'sale' ? 'Buy' : tab === 'rent' ? 'Rent' : 'Commercial'}
+                      {tab === 'sale' ? t('Buy') : tab === 'rent' ? t('Rent') : t('Commercial')}
                     </button>
                   ))}
                 </div>
 
                 <div className="mt-4 space-y-3">
                   <div>
-                    <label className="sr-only" htmlFor="hero-location">Location or keyword</label>
+                    <label className="sr-only" htmlFor="hero-location">{t('Location or keyword')}</label>
                     <div className="relative">
                       <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A227]" />
                       <input
@@ -314,21 +317,21 @@ export function HomePage() {
                         type="text"
                         value={searchLoc}
                         onChange={(e) => setSearchLoc(e.target.value)}
-                        placeholder="City, neighborhood, or ref ID"
+                        placeholder={t('City, neighborhood, or ref ID')}
                         className="w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] py-2.5 pl-9 pr-3 text-sm text-[#111111] placeholder:text-[#777777] focus:border-[#C9A227] focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="sr-only" htmlFor="hero-category">Property Type</label>
+                    <label className="sr-only" htmlFor="hero-category">{t('Property Type')}</label>
                     <select
                       id="hero-category"
                       value={searchCat}
                       onChange={(e) => setSearchCat(e.target.value)}
                       className="w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#111111] focus:border-[#C9A227] focus:outline-none"
                     >
-                      <option value="">All Property Types</option>
+                      <option value="">{t('All Property Types')}</option>
                       {categories.map((cat) => (
                         <option key={cat.id} value={cat.slug}>
                           {cat.name}
@@ -339,26 +342,26 @@ export function HomePage() {
 
                   <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
                     <div>
-                      <label className="sr-only" htmlFor="hero-min">Minimum Price</label>
+                      <label className="sr-only" htmlFor="hero-min">{t('Minimum Price')}</label>
                       <input
                         id="hero-min"
                         type="number"
                         min={0}
                         value={minPrice}
                         onChange={(e) => setMinPrice(e.target.value)}
-                        placeholder="Min Price"
+                        placeholder={t('Min Price')}
                         className="w-full rounded-md border border-[#EAEAEA] px-3 py-2.5 text-sm text-[#111111] placeholder:text-[#777777] tabular-nums focus:border-[#C9A227] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="sr-only" htmlFor="hero-max">Maximum Price</label>
+                      <label className="sr-only" htmlFor="hero-max">{t('Maximum Price')}</label>
                       <input
                         id="hero-max"
                         type="number"
                         min={0}
                         value={maxPrice}
                         onChange={(e) => setMaxPrice(e.target.value)}
-                        placeholder="Max Price"
+                        placeholder={t('Max Price')}
                         className="w-full rounded-md border border-[#EAEAEA] px-3 py-2.5 text-sm text-[#111111] placeholder:text-[#777777] tabular-nums focus:border-[#C9A227] focus:outline-none"
                       />
                     </div>
@@ -369,7 +372,7 @@ export function HomePage() {
                     className="group flex w-full items-center justify-center gap-2 rounded-md bg-[#111111] px-4 py-3 text-sm font-bold text-[#E4C76B] hover:bg-[#252525] cursor-pointer"
                   >
                     <Search className="h-4 w-4 text-[#C9A227] transition-transform duration-300 group-hover:scale-110" />
-                    Search Properties
+                    {t('Search Properties')}
                   </button>
                 </div>
               </form>
@@ -399,20 +402,20 @@ export function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#8C6D11]">
-                Showcase · Demonstration Data
+                {t('Showcase · Demonstration Data')}
               </p>
               <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
-                Featured Properties
+                {t('Featured Properties')}
               </h2>
               <p className="mt-1.5 text-sm text-[#777777]">
-                Sample showcase listings demonstrating the marketplace layout until verified company inventory is published.
+                {t('Sample showcase listings demonstrating the marketplace layout until verified company inventory is published.')}
               </p>
             </div>
             <Link
               to="/properties?featured=true"
               className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#8C6D11] hover:text-[#111111]"
             >
-              View all featured <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              {t('View all featured')} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
           </div>
         </Reveal>
@@ -426,7 +429,7 @@ export function HomePage() {
         ) : listingError ? (
           <p className="mt-8 text-sm text-[#DC3545]" role="alert">{listingError}</p>
         ) : featured.length === 0 ? (
-          <p className="mt-8 text-sm text-[#777777]">No featured listings available right now.</p>
+          <p className="mt-8 text-sm text-[#777777]">{t('No featured listings available right now.')}</p>
         ) : (
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {featured.map((prop, idx) => (
@@ -445,17 +448,17 @@ export function HomePage() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
-                  Property Categories
+                  {t('Property Categories')}
                 </h2>
                 <p className="mt-1.5 text-sm text-[#777777]">
-                  Browse inventory organized across residential, land, and commercial sectors.
+                  {t('Browse inventory organized across residential, land, and commercial sectors.')}
                 </p>
               </div>
               <Link
                 to="/properties"
                 className="nav-link-underline text-sm font-semibold text-[#111111] hover:text-[#8C6D11] py-0.5"
               >
-                Browse full catalog
+                {t('Browse full catalog')}
               </Link>
             </div>
           </Reveal>
@@ -490,10 +493,10 @@ export function HomePage() {
         <Reveal>
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
-              Explore Locations
+              {t('Explore Locations')}
             </h2>
             <p className="mt-1.5 text-sm text-[#777777]">
-              Sample neighborhood hubs configurable from the Admin Panel.
+              {t('Sample neighborhood hubs configurable from the Admin Panel.')}
             </p>
           </div>
         </Reveal>
@@ -533,17 +536,17 @@ export function HomePage() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
-                  Latest Listings
+                  {t('Latest Listings')}
                 </h2>
                 <p className="mt-1.5 text-sm text-[#777777]">
-                  Recently added demonstration listings across residential and commercial categories.
+                  {t('Recently added demonstration listings across residential and commercial categories.')}
                 </p>
               </div>
               <Link
                 to="/properties?sort=newest"
                 className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#8C6D11] hover:text-[#111111]"
               >
-                See all listings <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                {t('See all listings')} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
             </div>
           </Reveal>
@@ -554,7 +557,7 @@ export function HomePage() {
           ) : listingError ? (
             <p className="mt-8 text-sm text-[#DC3545]" role="alert">{listingError}</p>
           ) : latest.length === 0 ? (
-            <p className="mt-8 text-sm text-[#777777]">No listings available right now.</p>
+            <p className="mt-8 text-sm text-[#777777]">{t('No listings available right now.')}</p>
           ) : (
             <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {latest.map((prop, idx) => (
@@ -573,7 +576,7 @@ export function HomePage() {
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
             <Reveal variant="slide-right" className="lg:col-span-5">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#E4C76B]">
-                Our Services
+                {t('Our Services')}
               </p>
               <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight">
                 Structured representation across residential and commercial property
@@ -586,7 +589,7 @@ export function HomePage() {
                 to="/services"
                 className="group mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#E4C76B] hover:text-white"
               >
-                Explore all services <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                {t('Explore all services')} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
             </Reveal>
 
@@ -636,7 +639,7 @@ export function HomePage() {
                 Sample Profiles · Editable in Admin
               </p>
               <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
-                Property Advisors
+                {t('Property Advisors')}
               </h2>
               <p className="mt-1.5 text-sm text-[#777777]">
                 Demonstration advisor directory ready to be populated with verified team profiles.
@@ -646,7 +649,7 @@ export function HomePage() {
               to="/agents"
               className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#8C6D11] hover:text-[#111111]"
             >
-              View directory <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              {t('View directory')} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
           </div>
         </Reveal>
@@ -696,7 +699,7 @@ export function HomePage() {
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <Reveal>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
-              How It Works
+              {t('How It Works')}
             </h2>
           </Reveal>
           <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
@@ -736,7 +739,7 @@ export function HomePage() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
-                  Client Perspectives
+                  {t('Client Perspectives')}
                 </h2>
                 <p className="mt-1.5 text-sm text-[#777777]">
                   Demonstration entries — replace with verified client feedback through the Admin Panel.
@@ -845,5 +848,6 @@ export function HomePage() {
         </Reveal>
       </section>
     </div>
+    </LocalizedContent>
   );
 }

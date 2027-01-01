@@ -12,8 +12,8 @@ Base URL: `/api`
 - `GET /api/testimonials` — Active testimonials
 - `GET /api/blog` / `GET /api/blog/:slug` — Published articles
 - `GET /api/settings/public` — Public CMS brand, hero, about, and SEO settings
-- `POST /api/inquiries` — Submit property or agent inquiry (rate limited)
-- `POST /api/contact` — Submit contact form message (rate limited)
+- `POST /api/inquiries` — Submit property or agent inquiry (rate limited); business email notification is required for success, while WhatsApp status (`accepted`, `not_configured`, or `failed`) is returned separately. When automatic WhatsApp delivery is unavailable or fails, `notifications.whatsappFallbackUrl` contains a prefilled click-to-chat link.
+- `POST /api/contact` — Submit contact form message (rate limited); accepts a `website` honeypot field, sends the inquiry to the business email, and returns delivery status for email and WhatsApp. `accepted` indicates the WhatsApp API accepted the message; delivery receipts are not configured. If automatic WhatsApp delivery is unavailable or fails, the response includes `notifications.whatsappFallbackUrl`. If the API/database fails before handling notification delivery, the browser forms generate a prefilled click-to-chat fallback locally.
 
 ## Properties
 - `GET /api/properties` — Paginated search & filters (`q`, `listingType`, `category`, `location`, `minPrice`, `maxPrice`, `minArea`, `maxArea`, `bedrooms`, `bathrooms`, `furnishing`, `verified`, `featured`, `sort`, `page`, `pageSize`)

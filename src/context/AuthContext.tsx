@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import { getRedirectResult, onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { auth, authFetch, logOutFirebase, signInWithGoogle } from '../lib/firebase';
+import { useTranslation } from './LocaleContext';
 import type { PublicWebsiteSettings, UserProfile } from '../types';
 
 export interface ToastItem {
@@ -29,8 +30,8 @@ const DEFAULT_SETTINGS: PublicWebsiteSettings = {
     siteName: 'CHAUDHAR AZHAR UNIPESSOAL LDA',
     logoUrl: '/assets/ca-logo-monogram.png',
     tagline: 'Residential and commercial real estate sales, rentals, and property management.',
-    contactEmail: '',
-    contactPhone: '',
+    contactEmail: 'chaudharyazharlda@gmail.com',
+    contactPhone: '+351 920 609 986',
     officeAddress: 'Avenida da Liberdade, Nº 144, 2º Dto, 1250-146 Lisboa, Portugal',
     city: 'Lisboa',
     country: 'Portugal',
@@ -88,7 +89,41 @@ const DEFAULT_SETTINGS: PublicWebsiteSettings = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const GOOGLE_SIGN_IN_ERRORS: Record<string, string> = {
+  'auth/unauthorized-domain':
+    'Google sign-in is blocked for this domain. Add this site in Firebase Authentication > Settings > Authorized domains.',
+  'auth/popup-blocked':
+    'Your browser blocked the Google sign-in popup. Allow popups for this site and try again.',
+  'auth/popup-closed-by-user': 'Sign-in was canceled before it finished.',
+  'auth/cancelled-popup-request':
+    'Another Google sign-in popup is already open. Close it and try again.',
+  'auth/operation-not-allowed':
+    'Google sign-in is disabled for this Firebase project. Enable Google in Firebase Authentication sign-in providers.',
+  'auth/network-request-failed':
+    'Google sign-in could not reach Firebase. Check your internet connection and try again.',
+};
+
+function getFirebaseErrorCode(error: unknown): string {
+  return error &&
+    typeof error === 'object' &&
+    'code' in error &&
+    typeof error.code === 'string'
+    ? error.code
+    : 'unknown';
+}
+
+function getGoogleSignInErrorMessage(error: unknown): string {
+  const errorCode = getFirebaseErrorCode(error);
+  return (
+    GOOGLE_SIGN_IN_ERRORS[errorCode] ||
+    (error instanceof Error && error.message.includes('popup-closed')
+      ? 'Sign-in was canceled before it finished.'
+      : 'Unable to complete sign-in. Please try again.')
+  );
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -98,11 +133,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const notify = useCallback((message: string, tone: 'success' | 'error' | 'info' = 'info') => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
-    setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
+    setToasts((prev) => [...prev.slice(-3), { id, message: t(message), tone }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 4200);
-  }, []);
+  }, [t]);
 
   const refreshSettings = useCallback(async () => {
     try {
@@ -130,10 +165,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const syncProfile = useCallback(async (fbUser: FirebaseUser | null) => {
+  const syncProfile = useCallback(async (fbUser: FirebaseUser | null): Promise<boolean> => {
     if (!fbUser) {
       setUser(null);
-      return;
+      return false;
     }
     try {
       const token = await fbUser.getIdToken();
@@ -144,19 +179,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const data = await res.json();
         setUser(data.user);
         setAuthError(null);
+        return true;
       } else {
         const err = await res.json().catch(() => ({}));
         setAuthError(err.error || 'Unable to verify account profile.');
         setUser(null);
+        return false;
       }
     } catch {
       setAuthError('Network error while checking your account.');
       setUser(null);
+      return false;
     }
   }, []);
 
   useEffect(() => {
     void refreshSettings();
+    void getRedirectResult(auth).catch((error: unknown) => {
+      const errorCode = getFirebaseErrorCode(error);
+      console.error(`Google redirect sign-in failed (${errorCode}).`);
+      setAuthError(getGoogleSignInErrorMessage(error));
+    });
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);
       await syncProfile(fbUser);
@@ -169,14 +212,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       setAuthError(null);
       const cred = await signInWithGoogle();
-      await syncProfile(cred.user);
+      if (!cred) {
+        setAuthError('Your browser blocked the Google sign-in popup. Continuing in this tab.');
+        return false;
+      }
+      if (!(await syncProfile(cred.user))) return false;
       notify('Signed in successfully.', 'success');
       return true;
     } catch (error) {
-      const message =
-        error instanceof Error && error.message.includes('popup-closed')
-          ? 'Sign-in window was closed before completing.'
-          : 'Unable to complete sign-in. Please allow popups and try again.';
+      const errorCode = getFirebaseErrorCode(error);
+      const message = getGoogleSignInErrorMessage(error);
+      console.error(`Google sign-in failed (${errorCode}).`);
       setAuthError(message);
       notify(message, 'error');
       return false;

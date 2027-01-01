@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Building2, Home, KeyRound, ShieldCheck } from 'lucide-react';
 import { Reveal } from '../components/Motion';
 import { useAuth } from '../context/AuthContext';
+import { LocalizedContent, useTranslation } from '../context/LocaleContext';
 import { useSeoMeta } from '../utils/seo';
 
 export function ServicesPage() {
   const { settings } = useAuth();
+  const { t } = useTranslation();
   const siteName = settings?.brand.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
 
   useSeoMeta({
@@ -42,6 +44,7 @@ export function ServicesPage() {
   ];
 
   return (
+    <LocalizedContent>
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-12">
       <Reveal>
         <section className="max-w-3xl border-b border-[#EAEAEA] pb-8">
@@ -49,11 +52,11 @@ export function ServicesPage() {
             {siteName}
           </p>
           <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#111111]">
-            Real Estate Services
+            {t('Real Estate Services')}
           </h1>
           <p className="mt-4 text-base leading-relaxed text-[#777777]">
-            {settings?.about.servicesNote ||
-              'Core real estate activities aligned with publicly registered business operations: acquisition and sale, leasing and rental, property management, and accommodation inquiries.'}
+            {t(settings?.about.servicesNote ||
+              'Core real estate activities aligned with publicly registered business operations: acquisition and sale, leasing and rental, property management, and accommodation inquiries.')}
           </p>
         </section>
       </Reveal>
@@ -65,8 +68,8 @@ export function ServicesPage() {
               <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-[#111111] text-[#E4C76B] transition-transform duration-300 group-hover:scale-105">
                 <svc.icon className="h-5 w-5" />
               </span>
-              <h2 className="mt-4 text-lg font-bold text-[#111111]">{svc.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#777777]">{svc.description}</p>
+              <h2 className="mt-4 text-lg font-bold text-[#111111]">{t(svc.title)}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-[#777777]">{t(svc.description)}</p>
             </div>
           </Reveal>
         ))}
@@ -75,9 +78,9 @@ export function ServicesPage() {
       <Reveal>
         <section className="rounded-lg bg-[#111111] p-8 text-white sm:p-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between border border-[#C9A227]/30">
           <div className="max-w-xl">
-            <h2 className="text-2xl font-bold tracking-tight">Have a property requirement or question?</h2>
+            <h2 className="text-2xl font-bold tracking-tight">{t('Have a property requirement or question?')}</h2>
             <p className="mt-2 text-sm text-white/75">
-              Submit a direct message through our contact portal or publish a property using the guided submission workflow.
+              {t('Submit a direct message through our contact portal or publish a property using the guided submission workflow.')}
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
@@ -85,17 +88,18 @@ export function ServicesPage() {
               to="/contact"
               className="group inline-flex items-center gap-2 rounded-md bg-[#C9A227] px-5 py-2.5 text-sm font-bold text-[#111111] hover:bg-[#E4C76B] transition-colors"
             >
-              Contact Us <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              {t('Contact Us')} <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
             <Link
               to="/properties"
               className="rounded-md border border-white/25 px-5 py-2.5 text-sm font-semibold text-white hover:border-[#E4C76B] hover:text-[#E4C76B] transition-colors"
             >
-              Browse Properties
+              {t('Browse Properties')}
             </Link>
           </div>
         </section>
       </Reveal>
     </div>
+    </LocalizedContent>
   );
 }

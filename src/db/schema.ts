@@ -74,7 +74,10 @@ export const users = pgTable(
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
-  (t) => [index('users_role_idx').on(t.role), index('users_status_idx').on(t.status)],
+  (t) => [
+    index('users_role_idx').on(t.role),
+    index('users_status_idx').on(t.status),
+  ],
 );
 
 export const propertyCategories = pgTable('property_categories', {

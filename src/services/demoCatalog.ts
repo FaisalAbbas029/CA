@@ -422,7 +422,10 @@ const properties: PropertySummary[] = [
 ];
 
 export function isDemoModeEnabled(): boolean {
-  return process.env['DEMO_MODE'] === 'true';
+  const configured = process.env['DEMO_MODE'];
+  if (configured === 'true') return true;
+  if (configured === 'false') return false;
+  return process.env['NODE_ENV'] === 'production';
 }
 
 function queryText(value: unknown): string {

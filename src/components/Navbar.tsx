@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from '../context/LocaleContext';
 import { getInitials } from '../utils/propertyMath';
 import { BrandLogo } from './BrandLogo';
+import { LanguageSelector } from './LanguageSelector';
 
 export function Navbar() {
   const { user, signOut } = useAuth();
@@ -12,6 +14,7 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const isHome = location.pathname === '/';
   const transparent = isHome && !scrolled && !mobileOpen;
@@ -58,14 +61,14 @@ export function Navbar() {
   };
 
   const navItems = [
-    { label: 'Home', to: '/' },
-    { label: 'About Us', to: '/about' },
-    { label: 'Properties', to: '/properties' },
-    { label: 'Buy', to: '/properties?listingType=sale' },
-    { label: 'Rent', to: '/properties?listingType=rent' },
-    { label: 'Services', to: '/services' },
-    { label: 'Agents', to: '/agents' },
-    { label: 'Contact Us', to: '/contact' },
+    { label: t('Home'), to: '/' },
+    { label: t('About Us'), to: '/about' },
+    { label: t('Properties'), to: '/properties' },
+    { label: t('Buy'), to: '/properties?listingType=sale' },
+    { label: t('Rent'), to: '/properties?listingType=rent' },
+    { label: t('Services'), to: '/services' },
+    { label: t('Agents'), to: '/agents' },
+    { label: t('Contact Us'), to: '/contact' },
   ];
 
   const handleLogout = async () => {
@@ -86,7 +89,6 @@ export function Navbar() {
       }`}
     >
       <div className="mx-auto flex h-[4.5rem] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        {/* Left: Official CA Monogram Logo & Legal Name */}
         <Link
           to="/"
           className="group whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] rounded transition-transform duration-300 hover:scale-[1.02]"
@@ -100,9 +102,8 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Center: Navigation Links with animated gold underline */}
         <nav
-          aria-label="Primary navigation"
+          aria-label={t('Primary navigation')}
           className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[12.5px] xl:text-[13px] font-medium text-white/90 min-w-0"
         >
           {navItems.map((item) => {
@@ -122,8 +123,8 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Right: Login, Sign Up, List Your Property */}
         <div className="hidden lg:flex items-center gap-3 shrink-0">
+          <LanguageSelector />
           {user ? (
             <div className="relative">
               <button
@@ -156,14 +157,14 @@ export function Navbar() {
                     onClick={() => setAccountOpen(false)}
                     className="block px-4 py-2 text-sm text-[#111111] hover:bg-[#F8F8F6] hover:pl-5 transition-all"
                   >
-                    Customer Dashboard
+                    {t('Customer Dashboard')}
                   </Link>
                   <Link
                     to="/agent"
                     onClick={() => setAccountOpen(false)}
                     className="block px-4 py-2 text-sm text-[#111111] hover:bg-[#F8F8F6] hover:pl-5 transition-all"
                   >
-                    Agent Portal
+                    {t('Agent Portal')}
                   </Link>
                   {['super_admin', 'admin'].includes(user.role) && (
                     <Link
@@ -171,7 +172,7 @@ export function Navbar() {
                       onClick={() => setAccountOpen(false)}
                       className="block px-4 py-2 text-sm font-semibold text-[#8C6D11] hover:bg-[#F8F8F6] hover:pl-5 transition-all"
                     >
-                      Admin Panel
+                      {t('Admin Panel')}
                     </Link>
                   )}
                   <button
@@ -179,7 +180,7 @@ export function Navbar() {
                     onClick={handleLogout}
                     className="block w-full border-t border-[#EAEAEA] mt-1 px-4 py-2 text-left text-sm text-[#DC3545] hover:bg-[#F8F8F6] cursor-pointer"
                   >
-                    Sign Out
+                    {t('Sign Out')}
                   </button>
                 </div>
               )}
@@ -190,13 +191,13 @@ export function Navbar() {
                 to="/login"
                 className="nav-link-underline text-[13px] font-semibold text-white hover:text-[#E4C76B] whitespace-nowrap shrink-0 py-1"
               >
-                Login
+                {t('Login')}
               </Link>
               <Link
                 to="/register"
                 className="rounded-md border border-[#E4C76B]/60 px-3 py-1.5 text-[13px] font-semibold text-white hover:border-[#E4C76B] hover:text-[#E4C76B] hover:bg-white/5 whitespace-nowrap shrink-0"
               >
-                Sign Up
+                {t('Sign Up')}
               </Link>
             </>
           )}
@@ -204,15 +205,14 @@ export function Navbar() {
             to={user ? '/agent?tab=add' : '/login?redirect=/agent?tab=add'}
             className="rounded-md bg-[#C9A227] px-3.5 py-2 text-[13px] font-bold text-[#111111] hover:bg-[#E4C76B] hover:shadow-md hover:shadow-[#C9A227]/20 whitespace-nowrap shrink-0"
           >
-            List Your Property
+            {t('List Your Property')}
           </Link>
         </div>
 
-        {/* Mobile Menu Button with smooth icon rotate */}
         <button
           type="button"
           onClick={() => setMobileOpen((o) => !o)}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-label={mobileOpen ? t('Close navigation menu') : t('Open navigation menu')}
           aria-expanded={mobileOpen}
           className="flex lg:hidden h-10 w-10 items-center justify-center rounded-md border border-[#C9A227]/40 text-white hover:border-[#E4C76B] cursor-pointer"
         >
@@ -222,7 +222,6 @@ export function Navbar() {
         </button>
       </div>
 
-      {/* Backdrop Overlay when Mobile Menu is open */}
       {mobileOpen && (
         <div
           aria-hidden="true"
@@ -231,7 +230,6 @@ export function Navbar() {
         />
       )}
 
-      {/* Animated Mobile Drawer */}
       <div
         className={`relative z-40 grid lg:hidden transition-[grid-template-rows,opacity] duration-300 ease-out ${
           mobileOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
@@ -244,7 +242,7 @@ export function Navbar() {
                 CHAUDHAR AZHAR UNIPESSOAL LDA
               </span>
             </div>
-            <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
+            <nav className="flex flex-col gap-1"             aria-label={t('Mobile navigation')}>
               {navItems.map((item) => (
                 <Link
                   key={item.label}
@@ -256,6 +254,7 @@ export function Navbar() {
                 </Link>
               ))}
               <div className="my-2 border-t border-white/10" />
+              <LanguageSelector mobile />
               {user ? (
                 <>
                   <Link
@@ -263,14 +262,14 @@ export function Navbar() {
                     onClick={() => setMobileOpen(false)}
                     className="rounded-md px-3 py-2.5 text-sm font-medium text-white hover:bg-[#252525]"
                   >
-                    Customer Dashboard
+                    {t('Customer Dashboard')}
                   </Link>
                   <Link
                     to="/agent"
                     onClick={() => setMobileOpen(false)}
                     className="rounded-md px-3 py-2.5 text-sm font-medium text-white hover:bg-[#252525]"
                   >
-                    Agent Portal
+                    {t('Agent Portal')}
                   </Link>
                   {['super_admin', 'admin'].includes(user.role) && (
                     <Link
@@ -278,7 +277,7 @@ export function Navbar() {
                       onClick={() => setMobileOpen(false)}
                       className="rounded-md px-3 py-2.5 text-sm font-semibold text-[#E4C76B] hover:bg-[#252525]"
                     >
-                      Admin Panel
+                      {t('Admin Panel')}
                     </Link>
                   )}
                   <button
@@ -286,7 +285,7 @@ export function Navbar() {
                     onClick={handleLogout}
                     className="rounded-md px-3 py-2.5 text-left text-sm font-medium text-[#DC3545] hover:bg-[#252525] cursor-pointer"
                   >
-                    Sign Out
+                    {t('Sign Out')}
                   </button>
                 </>
               ) : (
@@ -296,14 +295,14 @@ export function Navbar() {
                     onClick={() => setMobileOpen(false)}
                     className="rounded-md border border-white/25 px-3 py-2.5 text-center text-sm font-semibold text-white hover:border-[#E4C76B]"
                   >
-                    Login
+                    {t('Login')}
                   </Link>
                   <Link
                     to="/register"
                     onClick={() => setMobileOpen(false)}
                     className="rounded-md border border-[#C9A227]/60 px-3 py-2.5 text-center text-sm font-semibold text-[#E4C76B] hover:bg-[#252525]"
                   >
-                    Sign Up
+                    {t('Sign Up')}
                   </Link>
                 </div>
               )}
@@ -312,7 +311,7 @@ export function Navbar() {
                 onClick={() => setMobileOpen(false)}
                 className="mt-2 rounded-md bg-[#C9A227] px-4 py-2.5 text-center text-sm font-bold text-[#111111] hover:bg-[#E4C76B]"
               >
-                List Your Property
+                {t('List Your Property')}
               </Link>
             </nav>
           </div>

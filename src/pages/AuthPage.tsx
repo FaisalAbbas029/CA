@@ -11,9 +11,12 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
+import { LocalizedContent, useTranslation } from '../context/LocaleContext';
+import { LanguageSelector } from '../components/LanguageSelector';
 
 export function AuthPage() {
   const { user, settings, signIn, authError, loading } = useAuth();
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -48,6 +51,7 @@ export function AuthPage() {
   };
 
   return (
+    <LocalizedContent>
     <div className="grid min-h-[100dvh] grid-cols-1 bg-[#F8F8F6] lg:grid-cols-12">
       {/* Left: Full-bleed Architectural Showcase (Desktop lg+) */}
       <aside className="relative hidden lg:flex lg:col-span-6 xl:col-span-7 flex-col justify-between overflow-hidden bg-[#111111] p-10 xl:p-14 text-white">
@@ -83,23 +87,23 @@ export function AuthPage() {
         {/* Center Editorial Messaging */}
         <div className="relative z-10 max-w-xl my-auto py-12">
           <p className="anim-fade-up inline-flex items-center gap-2 border-l-2 border-[#C9A227] pl-3 text-xs font-bold uppercase tracking-[0.18em] text-[#E4C76B]">
-            {isAdminRedirect ? 'Executive Management Console' : 'Client & Advisor Portal'}
+            {isAdminRedirect ? t('Executive Management Console') : t('Client & Advisor Portal')}
           </p>
           <h1
             style={{ animationDelay: '90ms' }}
             className="anim-fade-up mt-4 text-[clamp(2rem,3.4vw,3.1rem)] font-extrabold leading-[1.1] tracking-tight text-white"
           >
             {isAdminRedirect
-              ? 'Structured oversight for your real estate portfolio.'
-              : 'Private access to curated properties and inquiries.'}
+              ? t('Structured oversight for your real estate portfolio.')
+              : t('Private access to curated properties and inquiries.')}
           </h1>
           <p
             style={{ animationDelay: '170ms' }}
             className="anim-fade-up mt-4 text-sm xl:text-base leading-relaxed text-white/80 max-w-lg"
           >
             {isAdminRedirect
-              ? 'Review pending listings, manage advisors and role permissions, update company profile settings, and track inquiries in one unified console.'
-              : 'Save favorite homes, compare specifications side by side, follow inquiry updates, and submit listings through a secure workspace.'}
+              ? t('Review pending listings, manage advisors and role permissions, update company profile settings, and track inquiries in one unified console.')
+              : t('Save favorite homes, compare specifications side by side, follow inquiry updates, and submit listings through a secure workspace.')}
           </p>
 
           <div
@@ -108,18 +112,18 @@ export function AuthPage() {
           >
             <div>
               <ShieldCheck className="h-4 w-4 text-[#C9A227]" />
-              <p className="mt-2 font-bold text-white">Verified Access</p>
-              <p className="mt-0.5 text-white/65">Role-gated portals</p>
+              <p className="mt-2 font-bold text-white">{t('Verified Access')}</p>
+              <p className="mt-0.5 text-white/65">{t('Role-gated portals')}</p>
             </div>
             <div>
               <Building2 className="h-4 w-4 text-[#C9A227]" />
-              <p className="mt-2 font-bold text-white">Live Inventory</p>
-              <p className="mt-0.5 text-white/65">Real-time PostgreSQL sync</p>
+              <p className="mt-2 font-bold text-white">{t('Live Inventory')}</p>
+              <p className="mt-0.5 text-white/65">{t('Real-time PostgreSQL sync')}</p>
             </div>
             <div>
               <KeyRound className="h-4 w-4 text-[#C9A227]" />
-              <p className="mt-2 font-bold text-white">Unified Platform</p>
-              <p className="mt-0.5 text-white/65">Sales, rentals & CMS</p>
+              <p className="mt-2 font-bold text-white">{t('Unified Platform')}</p>
+              <p className="mt-0.5 text-white/65">{t('Sales, rentals & CMS')}</p>
             </div>
           </div>
         </div>
@@ -143,10 +147,11 @@ export function AuthPage() {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#777777] hover:text-[#111111] transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Marketplace
+            {t('Back to Marketplace')}
           </Link>
+          <LanguageSelector />
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8C6D11]">
-            {isAdminRedirect ? 'Admin Access' : isRegister ? 'Register' : 'Sign In'}
+            {isAdminRedirect ? t('Admin Access') : isRegister ? t('Register') : t('Sign In')}
           </span>
         </div>
 
@@ -161,7 +166,7 @@ export function AuthPage() {
                 </p>
                 {isAdminRedirect && (
                   <span className="mt-1.5 inline-flex items-center gap-1.5 rounded border border-[#C9A227]/35 bg-[#C9A227]/10 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#8C6D11]">
-                    <ShieldCheck className="h-3 w-3" /> Administrator Portal
+                    <ShieldCheck className="h-3 w-3" /> {t('Administrator Portal')}
                   </span>
                 )}
               </div>
@@ -178,7 +183,7 @@ export function AuthPage() {
                       : 'text-[#777777] hover:text-[#111111]'
                   }`}
                 >
-                  Sign In
+                  {t('Sign In')}
                 </Link>
                 <Link
                   to={`/register${rawRedirect !== '/dashboard' ? `?redirect=${encodeURIComponent(safeRedirect)}` : ''}`}
@@ -188,22 +193,22 @@ export function AuthPage() {
                       : 'text-[#777777] hover:text-[#111111]'
                   }`}
                 >
-                  Create Account
+                  {t('Create Account')}
                 </Link>
               </div>
             )}
 
             <h2 className="text-2xl font-extrabold tracking-tight text-[#111111]">
               {isAdminRedirect
-                ? 'Sign in to Admin Console'
+                ? t('Sign in to Admin Console')
                 : isRegister
-                  ? 'Create your account'
-                  : 'Welcome back'}
+                  ? t('Create your account')
+                  : t('Welcome back')}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#777777]">
               {isAdminRedirect
-                ? 'Authenticate with an authorized Google administrator account to manage listings, users, inquiries, and website settings.'
-                : 'Continue securely with your Google account to access saved favorites, comparisons, inquiry tracking, and property submissions.'}
+                ? `${t('Sign in with an authorized administrator Google account to access inventory controls, analytics, user roles, and company settings for')} ${siteName}.`
+                : t('Continue securely with your Google account to access saved favorites, comparisons, inquiry tracking, and property submissions.')}
             </p>
 
             {authError && (
@@ -211,14 +216,14 @@ export function AuthPage() {
                 role="alert"
                 className="anim-fade-in mt-5 rounded-lg border border-[#DC3545]/35 bg-[#DC3545]/6 px-4 py-3 text-xs font-medium leading-relaxed text-[#DC3545]"
               >
-                {authError}
+                {t(authError)}
               </div>
             )}
 
             {loading ? (
               <div className="mt-6 flex items-center justify-center gap-2.5 rounded-lg border border-[#EAEAEA] bg-[#F8F8F6] px-4 py-3.5 text-sm font-semibold text-[#777777]">
                 <Loader2 className="h-4 w-4 animate-spin text-[#C9A227]" />
-                Checking your session…
+                {t('Checking your session…')}
               </div>
             ) : (
               <button
@@ -232,7 +237,7 @@ export function AuthPage() {
                 ) : (
                   <ShieldCheck className="h-4 w-4 text-[#E4C76B] transition-transform duration-300 group-hover:scale-110" />
                 )}
-                <span>{submitting ? 'Authenticating…' : 'Continue with Google Account'}</span>
+                <span>{submitting ? t('Authenticating…') : t('Continue with Google Account')}</span>
                 {!submitting && (
                   <ArrowRight className="h-4 w-4 text-[#C9A227] transition-transform duration-300 group-hover:translate-x-0.5" />
                 )}
@@ -241,22 +246,22 @@ export function AuthPage() {
 
             <div className="mt-6 space-y-3 border-t border-[#EAEAEA] pt-5 text-xs leading-relaxed text-[#777777]">
               <p>
-                Authentication is verified through encrypted Google Sign-In and synchronized with
-                our platform database. New members receive standard customer access; authorized
-                administrators manage Agent and Admin roles.
+                {isAdminRedirect
+                  ? `${t('Sign in with an authorized administrator Google account to access inventory controls, analytics, user roles, and company settings for')} ${siteName}.`
+                  : t('Authentication is verified through encrypted Google Sign-In and synchronized with our platform database. New members receive standard customer access; authorized administrators manage Agent and Admin roles.')}
               </p>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <Link
                   to="/properties"
                   className="font-semibold text-[#8C6D11] hover:text-[#111111] transition-colors"
                 >
-                  Explore public listings
+                  {t('Explore public listings')}
                 </Link>
                 <Link
                   to="/contact"
                   className="font-semibold text-[#777777] hover:text-[#111111] transition-colors"
                 >
-                  Need help?
+                  {t('Need help?')}
                 </Link>
               </div>
             </div>
@@ -270,9 +275,10 @@ export function AuthPage() {
 
         {/* Bottom Copyright (Desktop right pane subtle footer) */}
         <p className="text-center text-[11px] text-[#777777] lg:text-left">
-          Protected by role-based access controls · {siteName}
+          {t('Protected by role-based access controls')} · {siteName}
         </p>
       </main>
     </div>
+    </LocalizedContent>
   );
 }

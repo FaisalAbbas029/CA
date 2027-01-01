@@ -16,6 +16,8 @@ import type { LucideIcon } from 'lucide-react';
 import { BrandLogo } from '../BrandLogo';
 import type { UserProfile } from '../../types';
 import { getInitials, statusLabel } from '../../utils/propertyMath';
+import { LanguageSelector } from '../LanguageSelector';
+import { useTranslation } from '../../context/LocaleContext';
 
 export interface AdminNavItem<T extends string> {
   key: T;
@@ -54,6 +56,7 @@ export function AdminShell<T extends string>({
   onRequestSignOut,
   children,
 }: AdminShellProps<T>) {
+  const { t } = useTranslation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -97,12 +100,12 @@ export function AdminShell<T extends string>({
 
   const renderNavContent = (collapsed: boolean, closeOnSelect: boolean) => (
     <div className="flex flex-1 flex-col justify-between gap-6 py-4">
-      <nav className="space-y-5 px-2.5" aria-label="Admin navigation">
+      <nav className="space-y-5 px-2.5"       aria-label={t('Admin navigation')}>
         {sections.map((section) => (
           <div key={section.name}>
             {!collapsed && (
               <p className="mb-1.5 px-2.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">
-                {section.name}
+                  {t(section.name)}
               </p>
             )}
             <div className="space-y-1">
@@ -165,7 +168,7 @@ export function AdminShell<T extends string>({
           }`}
         >
           <ExternalLink className="h-4 w-4 shrink-0 text-[#E4C76B]/80" />
-          {!collapsed && <span>View Live Site</span>}
+          {!collapsed && <span>{t('View Live Site')}</span>}
         </Link>
         <button
           type="button"
@@ -179,7 +182,7 @@ export function AdminShell<T extends string>({
           }`}
         >
           <LogOut className="h-4 w-4 shrink-0" />
-          {!collapsed && <span>Sign Out</span>}
+          {!collapsed && <span>{t('Sign Out')}</span>}
         </button>
       </div>
     </div>
@@ -204,7 +207,7 @@ export function AdminShell<T extends string>({
             {!sidebarCollapsed && (
               <div className="min-w-0">
                 <p className="truncate text-[11px] font-extrabold tracking-[0.06em] text-[#E4C76B]">
-                  Admin Console
+                  {t('Admin Console')}
                 </p>
                 <p className="truncate text-[10px] text-white/50">CHAUDHAR AZHAR</p>
               </div>
@@ -218,7 +221,7 @@ export function AdminShell<T extends string>({
       {/* Mobile / Small Tablet Slide-in Drawer (< lg) */}
       {mobileNavOpen &&
         createPortal(
-          <div className="fixed inset-0 z-[70] flex lg:hidden" role="dialog" aria-modal="true" aria-label="Admin navigation menu">
+          <div className="fixed inset-0 z-[70] flex lg:hidden" role="dialog" aria-modal="true" aria-label={t('Admin navigation menu')}>
             <div
               aria-hidden="true"
               onClick={() => setMobileNavOpen(false)}
@@ -230,7 +233,7 @@ export function AdminShell<T extends string>({
                   <BrandLogo tone="dark" size="sm" showWordmark={false} />
                   <div className="min-w-0">
                     <p className="truncate text-[11px] font-extrabold tracking-[0.06em] text-[#E4C76B]">
-                      Admin Console
+                      {t('Admin Console')}
                     </p>
                     <p className="truncate text-[10px] text-white/50">CHAUDHAR AZHAR</p>
                   </div>
@@ -238,7 +241,7 @@ export function AdminShell<T extends string>({
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
-                  aria-label="Close admin menu"
+                  aria-label={t('Close admin menu')}
                   className="flex h-9 w-9 items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white cursor-pointer"
                 >
                   <X className="h-5 w-5" />
@@ -260,7 +263,7 @@ export function AdminShell<T extends string>({
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
-                aria-label="Open admin menu"
+                aria-label={t('Open admin menu')}
                 className="flex lg:hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#EAEAEA] bg-white text-[#111111] hover:border-[#C9A227] cursor-pointer"
               >
                 <Menu className="h-4.5 w-4.5" />
@@ -270,7 +273,7 @@ export function AdminShell<T extends string>({
               <button
                 type="button"
                 onClick={() => setSidebarCollapsed((c) => !c)}
-                aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                aria-label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
                 className="hidden lg:flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#EAEAEA] bg-white text-[#111111] hover:border-[#C9A227] hover:text-[#8C6D11] cursor-pointer"
               >
                 {sidebarCollapsed ? (
@@ -283,7 +286,7 @@ export function AdminShell<T extends string>({
               {/* Breadcrumbs + Page Title */}
               <div className="min-w-0">
                 <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#8C6D11] truncate">
-                  Admin Console <span className="text-[#EAEAEA] mx-1">/</span>{' '}
+                  {t('Admin Console')} <span className="text-[#EAEAEA] mx-1">/</span>{' '}
                   <span className="text-[#777777]">{pageTitle}</span>
                 </p>
                 <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-[#111111] truncate">
@@ -294,14 +297,15 @@ export function AdminShell<T extends string>({
 
             {/* Right Toolbar: Search (md+), Pending Bell, Profile Menu */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <LanguageSelector />
               <div className="relative hidden md:block w-52 xl:w-64">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#777777]" />
                 <input
                   type="search"
                   value={globalSearch}
                   onChange={(e) => onGlobalSearchChange(e.target.value)}
-                  placeholder="Quick search records…"
-                  aria-label="Quick search admin records"
+                  placeholder={t('Quick search records…')}
+                  aria-label={t('Quick search admin records')}
                   className="w-full rounded-lg border border-[#EAEAEA] bg-[#F8F8F6] py-1.5 pl-8 pr-3 text-xs text-[#111111] placeholder:text-[#777777] focus:border-[#C9A227] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -362,7 +366,7 @@ export function AdminShell<T extends string>({
                         className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#111111] hover:bg-[#F8F8F6]"
                       >
                         <ExternalLink className="h-3.5 w-3.5 text-[#777777]" />
-                        View Public Website
+                        {t('View Public Website')}
                       </Link>
                       <button
                         type="button"
@@ -372,7 +376,7 @@ export function AdminShell<T extends string>({
                         }}
                         className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-[#111111] hover:bg-[#F8F8F6] cursor-pointer"
                       >
-                        Company Settings
+                        {t('Company Settings')}
                       </button>
                       <button
                         type="button"

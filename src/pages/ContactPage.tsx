@@ -1,18 +1,27 @@
-import { useState, type FormEvent } from 'react';
-import { Clock, ExternalLink, Globe, Mail, MapPin, Phone } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { Clock, ExternalLink, Globe, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { LocationMap } from '../components/LocationMap';
 import { Reveal } from '../components/Motion';
 import { useAuth } from '../context/AuthContext';
+import { LocalizedContent, useTranslation } from '../context/LocaleContext';
 import { optionalAuthFetch } from '../lib/firebase';
+import {
+  BUSINESS_EMAIL,
+  BUSINESS_WHATSAPP_PHONE,
+  BUSINESS_WHATSAPP_URL,
+  buildInquiryMessageText,
+} from '../utils/inquiryMessage';
+import { buildWhatsAppUrl } from '../utils/propertyMath';
 import { useSeoMeta } from '../utils/seo';
 
 export function ContactPage() {
   const { settings, user, notify } = useAuth();
+  const { t } = useTranslation();
   const brand = settings?.brand;
   const siteName = brand?.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
 
   useSeoMeta({
-    title: 'Contact Us',
+    title: t('Contact Us'),
     description: `Contact ${siteName} regarding property sales, rentals, leasing, or advisory inquiries in Lisboa, Portugal.`,
   });
 
@@ -23,41 +32,76 @@ export function ContactPage() {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [deliveryError, setDeliveryError] = useState<string | null>(null);
+  const [website, setWebsite] = useState('');
+  const [whatsappFallbackUrl, setWhatsappFallbackUrl] = useState<string | null>(null);
+  const submitInFlight = useRef(false);
+
+  const buildManualWhatsAppFallback = () =>
+    buildWhatsAppUrl(
+      BUSINESS_WHATSAPP_PHONE,
+      buildInquiryMessageText({
+        inquiryType: 'contact',
+        name,
+        email,
+        phone,
+        subject,
+        message,
+        submittedAt: new Date(),
+      }),
+    );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitInFlight.current) return;
+    submitInFlight.current = true;
+    setWhatsappFallbackUrl(null);
     setSubmitting(true);
     try {
       const res = await optionalAuthFetch('/api/contact', {
         method: 'POST',
-        body: JSON.stringify({ name, email, phone, subject, message }),
+        body: JSON.stringify({ name, email, phone, subject, message, website }),
       });
       const data = await res.json().catch(() => ({}));
+      const serverFallback = data.notifications?.whatsappFallbackUrl;
+      const hasWhatsAppStatus = typeof data.notifications?.whatsapp === 'string';
+      if (typeof serverFallback === 'string') {
+        setWhatsappFallbackUrl(serverFallback);
+      } else if (!hasWhatsAppStatus && res.status >= 500) {
+        setWhatsappFallbackUrl(buildManualWhatsAppFallback());
+      }
       if (!res.ok) {
-        notify(data.error || 'Please check your message fields.', 'error');
+        if (data.inquiryId) {
+          setDeliveryError(data.error || 'Your inquiry was saved, but email delivery to our team failed. Please contact us directly or try again later.');
+        }
+        notify(t(data.error || 'Please check your message fields.'), 'error');
         return;
       }
+      setDeliveryError(null);
       setSubmitted(true);
       setSubject('');
       setMessage('');
-      notify('Message received. Our team will follow up shortly.', 'success');
+      notify(t('Message received. Our team will follow up shortly.'), 'success');
     } catch {
-      notify('Unable to submit contact request.', 'error');
+      setWhatsappFallbackUrl(buildManualWhatsAppFallback());
+      notify(t('Unable to submit contact request.'), 'error');
     } finally {
+      submitInFlight.current = false;
       setSubmitting(false);
     }
   };
 
   return (
+    <LocalizedContent>
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <Reveal>
         <div className="border-b border-[#EAEAEA] pb-6">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8C6D11]">
             {siteName}
           </p>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#111111]">Contact Us</h1>
+          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#111111]">{t('Contact Us')}</h1>
           <p className="mt-2 text-sm text-[#777777]">
-            Send an inquiry regarding property acquisition, rentals, management, or general assistance.
+            {t('Send an inquiry regarding property acquisition, rentals, management, or general assistance.')}
           </p>
         </div>
       </Reveal>
@@ -65,23 +109,58 @@ export function ContactPage() {
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <Reveal className="lg:col-span-7" delayMs={60}>
           <div className="rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-[#111111]">Send a Message</h2>
+            <h2 className="text-xl font-bold text-[#111111]">{t('Send a Message')}</h2>
             {submitted ? (
               <div className="anim-fade-up mt-4 rounded-md border border-[#219653]/30 bg-[#219653]/5 p-5 text-sm text-[#111111]">
-                Your message has been saved in our inquiry queue. Follow-up will be sent to {email}.
+                {t('Thank you, your message has been sent to our team. We will contact you at')} {email}.
+                {whatsappFallbackUrl && (
+                  <a
+                    href={whatsappFallbackUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex rounded-md bg-[#219653] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1B7E45]"
+                  >
+                    {t('Send these details via WhatsApp')}
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}
                   className="mt-3 block text-xs font-semibold text-[#8C6D11] hover:text-[#111111] cursor-pointer"
                 >
-                  Send another message
+                  {t('Send another message')}
                 </button>
+              </div>
+            ) : deliveryError ? (
+              <div role="alert" className="mt-4 rounded-md border border-[#DC3545]/30 bg-[#DC3545]/5 p-5 text-sm text-[#111111]">
+                <p>{t(deliveryError)}</p>
+                {whatsappFallbackUrl && (
+                  <a
+                    href={whatsappFallbackUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex rounded-md bg-[#219653] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1B7E45]"
+                  >
+                    {t('Send these details via WhatsApp')}
+                  </a>
+                )}
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+                <label className="pointer-events-none absolute -left-[10000px] h-px w-px overflow-hidden" aria-hidden="true">
+                  {t('Website')}
+                  <input
+                    type="text"
+                    name="website"
+                    autoComplete="off"
+                    tabIndex={-1}
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </label>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label className="block">
-                    <span className="text-xs font-semibold text-[#111111]">Full Name *</span>
+                    <span className="text-xs font-semibold text-[#111111]">{t('Full Name *')}</span>
                     <input
                       type="text"
                       required
@@ -91,7 +170,7 @@ export function ContactPage() {
                     />
                   </label>
                   <label className="block">
-                    <span className="text-xs font-semibold text-[#111111]">Email Address *</span>
+                    <span className="text-xs font-semibold text-[#111111]">{t('Email Address *')}</span>
                     <input
                       type="email"
                       required
@@ -103,7 +182,7 @@ export function ContactPage() {
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label className="block">
-                    <span className="text-xs font-semibold text-[#111111]">Phone Number</span>
+                    <span className="text-xs font-semibold text-[#111111]">{t('Phone Number')}</span>
                     <input
                       type="tel"
                       value={phone}
@@ -112,26 +191,26 @@ export function ContactPage() {
                     />
                   </label>
                   <label className="block">
-                    <span className="text-xs font-semibold text-[#111111]">Subject *</span>
+                    <span className="text-xs font-semibold text-[#111111]">{t('Subject *')}</span>
                     <input
                       type="text"
                       required
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
-                      placeholder="Property inquiry, rental, management..."
+                      placeholder={t('Property inquiry, rental, management...')}
                       className="mt-1.5 w-full rounded-md border border-[#EAEAEA] px-3 py-2.5 text-sm focus:border-[#C9A227] focus:outline-none"
                     />
                   </label>
                 </div>
                 <label className="block">
-                  <span className="text-xs font-semibold text-[#111111]">Message *</span>
+                  <span className="text-xs font-semibold text-[#111111]">{t('Message *')}</span>
                   <textarea
                     rows={5}
                     required
                     minLength={10}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Share how our team can assist you..."
+                    placeholder={t('Share how our team can assist you...')}
                     className="mt-1.5 w-full rounded-md border border-[#EAEAEA] px-3 py-2.5 text-sm focus:border-[#C9A227] focus:outline-none"
                   />
                 </label>
@@ -140,8 +219,18 @@ export function ContactPage() {
                   disabled={submitting}
                   className="rounded-md bg-[#C9A227] px-6 py-2.5 text-sm font-bold text-[#111111] hover:bg-[#E4C76B] disabled:opacity-60 cursor-pointer transition-colors"
                 >
-                  {submitting ? 'Submitting...' : 'Submit Message'}
+                  {submitting ? t('Submitting...') : t('Submit Message')}
                 </button>
+                {whatsappFallbackUrl && (
+                  <a
+                    href={whatsappFallbackUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex rounded-md bg-[#219653] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1B7E45]"
+                  >
+                    {t('Send these details via WhatsApp')}
+                  </a>
+                )}
               </form>
             )}
           </div>
@@ -154,25 +243,33 @@ export function ContactPage() {
               <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#C9A227]" />
               <div>
                 <p>{brand?.officeAddress || 'Avenida da Liberdade, Nº 144, 2º Dto, 1250-146 Lisboa, Portugal'}</p>
-                <p className="text-xs text-[#777777] mt-0.5">Source: public corporate registry records</p>
+                <p className="text-xs text-[#777777] mt-0.5">{t('Source: public corporate registry records')}</p>
               </div>
             </div>
             <div className="flex items-center gap-3 text-sm text-[#111111]">
-              <Phone className="h-5 w-5 shrink-0 text-[#C9A227]" />
-              <span>
-                {brand?.contactPhone || <span className="text-[#777777] italic">Awaiting confirmation (configurable in Admin Panel)</span>}
-              </span>
+              <MessageCircle className="h-5 w-5 shrink-0 text-[#25D366]" aria-hidden="true" />
+              <a
+                href={BUSINESS_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-words hover:text-[#1B7E45] hover:underline"
+              >
+                {BUSINESS_WHATSAPP_PHONE}
+              </a>
             </div>
             <div className="flex items-center gap-3 text-sm text-[#111111]">
               <Mail className="h-5 w-5 shrink-0 text-[#C9A227]" />
-              <span>
-                {brand?.contactEmail || <span className="text-[#777777] italic">Awaiting confirmation (configurable in Admin Panel)</span>}
-              </span>
+              <a
+                href={`mailto:${BUSINESS_EMAIL}`}
+                className="break-all hover:text-[#8C6D11] hover:underline"
+              >
+                {BUSINESS_EMAIL}
+              </a>
             </div>
             <div className="flex items-center gap-3 text-sm text-[#111111]">
               <Clock className="h-5 w-5 shrink-0 text-[#C9A227]" />
               <span>
-                {brand?.businessHours || <span className="text-[#777777] italic">Business hours awaiting confirmation</span>}
+                {brand?.businessHours || <span className="text-[#777777] italic">{t('Business hours awaiting confirmation')}</span>}
               </span>
             </div>
             {brand?.websiteUrl && (
@@ -191,7 +288,7 @@ export function ContactPage() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8C6D11] hover:text-[#111111]"
                 >
-                  Open Google Business Profile <ExternalLink className="h-3.5 w-3.5" />
+                  {t('Open Google Business Profile')} <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
             )}
@@ -202,10 +299,11 @@ export function ContactPage() {
             city={brand?.city || 'Lisboa'}
             latitude={brand?.latitude ?? 38.71937}
             longitude={brand?.longitude ?? -9.14415}
-            title="Registered Office Location"
+            title={t('Registered Office Location')}
           />
         </Reveal>
       </div>
     </div>
+    </LocalizedContent>
   );
 }

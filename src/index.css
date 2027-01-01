@@ -37,6 +37,24 @@
     min-width: 0;
   }
 
+  html[dir="rtl"] body {
+    text-align: right;
+  }
+
+  html[dir="rtl"] .text-left {
+    text-align: right;
+  }
+
+  html[dir="rtl"] .text-right {
+    text-align: left;
+  }
+
+  html[dir="rtl"] input[type="email"],
+  html[dir="rtl"] input[type="tel"] {
+    direction: ltr;
+    text-align: left;
+  }
+
   img, svg, video {
     max-width: 100%;
   }

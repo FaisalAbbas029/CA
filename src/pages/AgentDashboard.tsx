@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { authFetch } from '../lib/firebase';
 import type { AgentSummary, InquiryItem, PropertySummary } from '../types';
 import { formatCurrency, statusLabel } from '../utils/propertyMath';
+import { LocalizedContent } from '../context/LocaleContext';
 
 type AgentTab = 'overview' | 'listings' | 'add' | 'inquiries' | 'profile';
 
@@ -86,6 +87,7 @@ export function AgentDashboard() {
 
   if (!user) {
     return (
+      <LocalizedContent>
       <div className="mx-auto max-w-lg px-4 py-20 text-center">
         <h1 className="text-2xl font-bold text-[#111111]">Sign in to List & Manage Properties</h1>
         <p className="mt-2 text-sm text-[#777777]">Create an account to submit property listings and track buyer inquiries.</p>
@@ -93,6 +95,7 @@ export function AgentDashboard() {
           Sign In
         </Link>
       </div>
+      </LocalizedContent>
     );
   }
 
@@ -144,6 +147,7 @@ export function AgentDashboard() {
   };
 
   return (
+    <LocalizedContent>
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <aside className="lg:col-span-3 min-w-0">
@@ -376,5 +380,6 @@ export function AgentDashboard() {
         </main>
       </div>
     </div>
+    </LocalizedContent>
   );
 }

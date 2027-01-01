@@ -3,7 +3,7 @@ import path from 'node:path';
 import 'dotenv/config';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { eq, inArray } from 'drizzle-orm';
 import { db } from './src/db/index.ts';
 import { agents, blogPosts, properties } from './src/db/schema.ts';

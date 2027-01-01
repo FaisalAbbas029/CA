@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { BrandLogo } from '../BrandLogo';
+import { LocalizedContent, useTranslation } from '../../context/LocaleContext';
 import { authFetch } from '../../lib/firebase';
 
 type GateMode = 'setup' | 'verify';
@@ -34,6 +35,7 @@ async function responseError(response: Response, fallback: string): Promise<stri
 }
 
 export function AdminMfaGate({ email, mode, onVerified, onSignOut }: AdminMfaGateProps) {
+  const { t } = useTranslation();
   const [stage, setStage] = useState<GateStage>(mode === 'setup' ? 'start-setup' : 'verify');
   const [qrImageUrl, setQrImageUrl] = useState<string | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
@@ -146,10 +148,10 @@ export function AdminMfaGate({ email, mode, onVerified, onSignOut }: AdminMfaGat
 
   const downloadRecoveryCodes = () => {
     const contents = [
-      'CHAUDHAR AZHAR UNIPESSOAL LDA — Administrator recovery codes',
-      `Account: ${email}`,
-      'Each code can be used once to replace a lost authenticator.',
-      'Store this file securely. These codes will not be shown again.',
+      t('CHAUDHAR AZHAR UNIPESSOAL LDA — Administrator recovery codes'),
+      `${t('Account')}: ${email}`,
+      t('Each code can be used once to replace a lost authenticator.'),
+      t('Store this file securely. These codes will not be shown again.'),
       '',
       ...recoveryCodes,
       '',
@@ -172,6 +174,7 @@ export function AdminMfaGate({ email, mode, onVerified, onSignOut }: AdminMfaGat
         : 'Verify your identity';
 
   return (
+    <LocalizedContent>
     <main className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#111111] px-4 py-8 sm:px-6">
       <div
         aria-hidden="true"
@@ -422,5 +425,6 @@ export function AdminMfaGate({ email, mode, onVerified, onSignOut }: AdminMfaGat
         </div>
       </section>
     </main>
+    </LocalizedContent>
   );
 }

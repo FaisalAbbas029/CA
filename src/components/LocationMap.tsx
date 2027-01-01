@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Copy, ExternalLink, MapPin } from 'lucide-react';
+import { useTranslation } from '../context/LocaleContext';
 
 interface LocationMapProps {
   address: string;
@@ -10,6 +11,7 @@ interface LocationMapProps {
 }
 
 export function LocationMap({ address, city, latitude, longitude, title }: LocationMapProps) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const lat = latitude != null ? Number(latitude) : NaN;
   const lng = longitude != null ? Number(longitude) : NaN;
@@ -65,7 +67,7 @@ export function LocationMap({ address, city, latitude, longitude, title }: Locat
               <MapPin className="h-5 w-5" />
             </div>
             <p className="mt-3 rounded-sm bg-[#FFFFFF]/95 px-3 py-1 text-sm font-bold text-[#111111] shadow-sm">
-              {city || 'Property Location'}
+              {city || t('Property Location')}
             </p>
             {hasCoords && (
               <p className="mt-1 rounded-sm bg-[#111111]/90 px-2 py-0.5 font-mono text-[11px] text-white tabular-nums">
@@ -81,7 +83,7 @@ export function LocationMap({ address, city, latitude, longitude, title }: Locat
           <p className="text-sm font-semibold text-[#111111] break-words">{address}</p>
           {!mapsKey && (
             <p className="mt-0.5 text-xs text-[#777777]">
-              Add VITE_GOOGLE_MAPS_API_KEY in environment settings to enable interactive street map tiles.
+              {t('Add VITE_GOOGLE_MAPS_API_KEY in environment settings to enable interactive street map tiles.')}
             </p>
           )}
         </div>
@@ -92,7 +94,7 @@ export function LocationMap({ address, city, latitude, longitude, title }: Locat
             className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-md border border-[#EAEAEA] px-3 py-2 text-xs font-semibold text-[#111111] hover:bg-[#F8F8F6] cursor-pointer whitespace-nowrap"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-[#219653]" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? 'Copied' : 'Copy Address'}
+            {copied ? t('Copied') : t('Copy Address')}
           </button>
           <a
             href={externalUrl}
@@ -100,7 +102,7 @@ export function LocationMap({ address, city, latitude, longitude, title }: Locat
             rel="noopener noreferrer"
             className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-md bg-[#111111] px-3 py-2 text-xs font-semibold text-white hover:bg-[#252525] whitespace-nowrap"
           >
-            Open in Google Maps <ExternalLink className="h-3.5 w-3.5" />
+            {t('Open in Google Maps')} <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
       </div>

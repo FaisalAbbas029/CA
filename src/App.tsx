@@ -4,6 +4,7 @@ import { Footer } from './components/Footer';
 import { BackToTop, PageTransition } from './components/Motion';
 import { Navbar } from './components/Navbar';
 import { AuthProvider } from './context/AuthContext';
+import { LocaleProvider } from './context/LocaleContext';
 import { HomePage } from './pages/HomePage';
 
 const PropertiesPage = lazy(() =>
@@ -97,9 +98,11 @@ function AppLayout() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <AppLayout />
-      </AuthProvider>
+      <LocaleProvider>
+        <AuthProvider>
+          <AppLayout />
+        </AuthProvider>
+      </LocaleProvider>
     </BrowserRouter>
   );
 }

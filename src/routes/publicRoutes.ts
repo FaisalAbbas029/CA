@@ -22,7 +22,7 @@ import {
   getDemoLocations,
   isDemoModeEnabled,
 } from '../services/demoCatalog.ts';
-import { sendEmailNotification } from '../services/email.ts';
+import { notifyBusinessOfInquiry } from '../services/inquiryNotifications.ts';
 import { enrichProperties } from './propertyHelpers.ts';
 
 export const publicRoutes = Router();
@@ -48,6 +48,7 @@ const inquirySchema = z.object({
   phone: z.string().trim().max(40).optional().default(''),
   subject: z.string().trim().max(160).optional().default(''),
   message: z.string().trim().min(10).max(2500),
+  website: z.string().trim().max(200).optional().default(''),
 });
 
 publicRoutes.get('/categories', async (_req, res) => {
@@ -296,12 +297,19 @@ const handleInquirySubmit = async (req: AuthRequest, res: import('express').Resp
     });
     return;
   }
+  if (parsed.data.website) {
+    res.status(400).json({ error: 'Spam submission rejected.' });
+    return;
+  }
 
   try {
     const data = parsed.data;
     let resolvedAgentId = data.agentId ?? null;
     let notifyEmail: string | null = null;
     let subject = data.subject;
+    let propertyTitle: string | null = null;
+    let propertyReference: string | null = null;
+    let advisorName: string | null = null;
 
     if (data.propertyId) {
       const prop = await db
@@ -319,6 +327,8 @@ const handleInquirySubmit = async (req: AuthRequest, res: import('express').Resp
         res.status(404).json({ error: 'Referenced property was not found.' });
         return;
       }
+      propertyTitle = prop[0].title;
+      propertyReference = prop[0].referenceCode;
       if (!resolvedAgentId) resolvedAgentId = prop[0].agentId;
       notifyEmail = prop[0].contactEmail || null;
       if (!subject) subject = `Inquiry for ${prop[0].title} (${prop[0].referenceCode})`;
@@ -326,7 +336,12 @@ const handleInquirySubmit = async (req: AuthRequest, res: import('express').Resp
 
     if (resolvedAgentId) {
       const ag = await db
-        .select({ id: agents.id, email: agents.email, userId: agents.userId })
+        .select({
+          id: agents.id,
+          email: agents.email,
+          userId: agents.userId,
+          displayName: agents.displayName,
+        })
         .from(agents)
         .where(eq(agents.id, resolvedAgentId))
         .limit(1);
@@ -337,6 +352,7 @@ const handleInquirySubmit = async (req: AuthRequest, res: import('express').Resp
         }
         resolvedAgentId = null;
       } else {
+        advisorName = ag[0].displayName;
         notifyEmail = ag[0].email;
         if (ag[0].userId) {
           await db.insert(notifications).values({
@@ -381,17 +397,47 @@ const handleInquirySubmit = async (req: AuthRequest, res: import('express').Resp
       });
     }
 
-    if (notifyEmail) {
-      void sendEmailNotification({
-        to: notifyEmail,
-        subject: `[CHAUDHAR AZHAR UNIPESSOAL LDA] ${subject || 'New Inquiry'}`,
-        text: `From: ${data.name} <${data.email}>\nPhone: ${data.phone || 'Not provided'}\n\n${data.message}`,
+    const submittedAt = inserted[0].createdAt;
+    const delivery = await notifyBusinessOfInquiry({
+      inquiryType: data.inquiryType,
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      subject: subject || 'General Contact',
+      message: data.message,
+      advisorName,
+      propertyTitle,
+      propertyReference,
+      submittedAt,
+      additionalRecipient: notifyEmail,
+    });
+    if (!delivery.emailSent) {
+      console.error('Business inquiry email notification failed:', delivery.emailFailureReason);
+      res.status(503).json({
+        error: 'Your inquiry was saved, but email delivery to our team failed. Please contact us directly or try again later.',
+        inquiryId: inserted[0].id,
+        notifications: {
+          email: 'failed',
+          whatsapp: delivery.whatsappStatus,
+          whatsappFallbackUrl: delivery.whatsappFallbackUrl,
+        },
       });
+      return;
     }
 
     res.status(201).json({
       inquiry: inserted[0],
-      message: 'Your inquiry has been submitted. Our team will respond shortly.',
+      message: 'Your inquiry has been delivered to our team.',
+      notifications: {
+        email: 'sent',
+        additionalEmail: delivery.additionalEmailSent === null
+          ? 'not_applicable'
+          : delivery.additionalEmailSent
+            ? 'sent'
+            : 'failed',
+        whatsapp: delivery.whatsappStatus,
+        whatsappFallbackUrl: delivery.whatsappFallbackUrl,
+      },
     });
   } catch (error) {
     console.error('Failed to submit inquiry:', error);

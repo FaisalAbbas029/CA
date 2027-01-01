@@ -9,6 +9,12 @@ CHAUDHAR AZHAR UNIPESSOAL LDA is a full-stack residential and commercial real es
 - **Agent & Owner Portal (`/agent`)**: Multi-step 7-step property submission wizard (with image file uploads up to 5MB), listing edit/delete, view/favorite analytics, inquiry responses, and public advisor profile editor.
 - **Admin Console (`/admin`)**: Real-time PostgreSQL overview metrics & Recharts analytics, property approvals/rejections with reasons, featured/verified toggles, Categories, Locations, Agents, Users & Roles (RBAC), Inquiries, Reviews, Testimonials, Blog posts, Broadcast Notifications, Website Content CMS, and Audit Logs.
 
+## Languages and Inquiry Notifications
+
+The language selector supports English (default), Portuguese, Dutch, and Arabic, remembers the selection in browser storage, and switches the document direction to RTL for Arabic. Shared interface copy is translated through the centralized locale dictionary across public pages, account dashboards, property submission, and the admin workspace. Missing dictionary entries and arbitrary administrator-authored CMS or listing text retain their authored language; the CMS does not currently store per-language content.
+
+Contact, property, and advisor inquiry submissions are validated and rate-limited server-side, stored in the existing database, and emailed to `chaudharyazharlda@gmail.com` using SMTP. Success is returned only after the SMTP server accepts the business notification. Official WhatsApp Business Cloud API template messages can be enabled with the server-only values listed in `.env.example`; when automatic delivery is unavailable or fails, the response provides a prefilled click-to-chat link for the business WhatsApp number. The forms also construct a direct fallback if the API/database is unavailable before notification processing. WhatsApp API acceptance is not a delivery receipt; delivery receipts require a separate webhook and are not currently recorded.
+
 ## Development & Production Scripts
 
 ```bash
@@ -24,23 +30,23 @@ Schema lives in `src/db/schema.ts` (23 normalized PostgreSQL tables via Drizzle 
 
 ### Temporary, read-only property demonstration
 
-Set `DEMO_MODE=true` in the deployment environment to serve the clearly fictional catalog in `src/services/demoCatalog.ts` instead of database-backed public property, category, and location reads. The catalog contains sample Lisbon-area listings and uses image assets bundled with the project; it does not add, update, or delete database records. There is no automatic fallback when PostgreSQL fails.
+Set `DEMO_MODE=true` in the deployment environment to serve the clearly fictional catalog in `src/services/demoCatalog.ts` instead of database-backed public property, category, and location reads. In production, demo mode is the default when `DEMO_MODE` is unset; setting it explicitly to `false` selects database-backed public routes. The catalog contains sample Lisbon-area listings and uses image assets bundled with the project; it does not add, update, or delete database records. There is no automatic fallback when PostgreSQL fails.
 
 When demo mode is enabled, public listing search, category/location filters, featured results, pagination, property details, and the sitemap use the fixture catalog without querying PostgreSQL or running the lazy seed. Demo listings are marked in the UI; inquiries, reviews, favorites, comparisons, and saved alerts are disabled for those samples. Agents, testimonials, and blog results are returned as empty demo collections rather than fabricated identities or client feedback. Admin and authenticated write APIs remain separate and retain their existing server-side authentication/MFA protections.
 
-To enable the temporary demo on Vercel, add `DEMO_MODE` with value `true` to the **Production** environment and redeploy. To restore database-backed public reads later, remove the variable or set it to `false`, then redeploy. Configure Preview separately if preview deployments should also use the demo. Do not enable demo mode as a workaround for a database failure unless the site is intentionally being presented as a demonstration.
+Production builds use the demo catalog when `DEMO_MODE` is unset. An existing explicit `DEMO_MODE=false` overrides that default; changing a production value or redeploying requires the owner's approval. To restore database-backed public reads later, an authorized operator can set it to `false`. Configure Preview separately if preview deployments should also use the demo. Do not enable demo mode as a workaround for a database failure unless the site is intentionally being presented as a demonstration.
 
-### Admin two-factor authentication
+### Administrator authentication and two-factor authentication
 
-Admin and super-admin access requires a Firebase-verified identity, an active database role, and a server-verified TOTP session. The migration adds only MFA/bootstrap columns to `public.users`; it does not drop tables or rewrite listing/content tables. Its column types/defaults match `src/db/schema.ts`. It fails if `public.users` is absent, runs transactionally, and aborts rather than waiting more than five seconds for a table lock.
+Administrators sign in through the existing Firebase Google Authentication flow. The server verifies Firebase ID tokens, synchronizes the verified identity with the PostgreSQL user record, and enforces the `admin` or `super_admin` role on protected endpoints. The verified address in `INITIAL_ADMIN_EMAIL` can receive the one-time `super_admin` bootstrap role. Admin APIs additionally require the existing TOTP MFA session; its HttpOnly cookie is bound to the verified Firebase authentication session. Do not grant admin roles through frontend checks or bypass Firebase/MFA authorization.
 
-The migration has only been compared with the checked-in Drizzle schema. It has **not** been tested against your live database. Do not run it until an operator verifies the target database schema and has a restorable backup. No production database was accessed or changed as part of this preparation.
+For local Google sign-in, add `localhost` in Firebase Console under **Authentication → Settings → Authorized domains**. Add the exact hostname for each deployed site as well; popup settings cannot bypass Firebase's authorized-domain check.
 
 #### Vercel API and database configuration
 
 The frontend calls same-origin `/api/...` URLs; no separate `VITE_API_URL` is used. `vercel.json` keeps the Vite build in `dist`, routes `/api/*` to the shared Node function in `api/express.ts`, and sends client-side page routes to `index.html`. The function imports the existing Express API app without starting a long-lived listener. Keep the Vercel project root at the repository root and preserve this Vite-plus-function routing; a static-only deployment returns 404 for the API.
 
-Set these runtime values in the Vercel **Production** environment (and Preview separately if testing previews): `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, and `SQL_DB_NAME`; also set `APP_URL` and `ALLOWED_ORIGINS`. `SQL_HOST` must be reachable from Vercel using the database provider's supported network/connector configuration. The AI Studio Unix socket path shown in older environment examples is not a Vercel database hostname. Vercel must also have network access and any provider-required TLS configuration. Client Firebase configuration is read from `firebase-applet-config.json`; server-side Firebase Admin uses the Vercel runtime identity/Application Default Credentials. Do not use `VITE_` prefixes for server credentials. After changing Vercel variables, redeploy so the new deployment receives them.
+Set these runtime values in the Vercel **Production** environment (and Preview separately if testing previews): `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, and `SQL_DB_NAME`; also set `APP_URL` and `ALLOWED_ORIGINS`. `SQL_HOST` must be reachable from Vercel using the database provider's supported network/connector configuration. Runtime-specific socket paths are not Vercel database hostnames. Vercel must also have network access and any provider-required TLS configuration. Client Firebase configuration is read from `firebase-applet-config.json`; server-side Firebase Admin uses the Vercel runtime identity/Application Default Credentials. Do not use `VITE_` prefixes for server credentials. After changing Vercel variables, redeploy so the new deployment receives them.
 
 Property pages call `/api/properties`, `/api/properties/featured`, and `/api/properties/:idOrSlug`. A failed listing request is an HTTP/network failure—not an empty result: the backend returns HTTP 500 for database/query errors, and the listing page displays its error state. Check that request's status and the matching Vercel Function runtime log; the property route logs database failures as `Failed to search properties:` or `Failed to fetch featured properties:`. The Vercel project URL, environment-variable names/status, and runtime logs were not available during this code review, so the deployed cause cannot be conclusively identified here.
 
@@ -133,7 +139,9 @@ Set these in the deployment platform's secret manager/runtime configuration, not
 - `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` for the runtime database connection.
 - `INITIAL_ADMIN_EMAIL` set to the provisioned owner's Firebase-verified email.
 - `ADMIN_MFA_ENCRYPTION_KEY` and `ADMIN_MFA_SESSION_KEY`: two different random, base64-encoded 32-byte keys. Generate them with an approved secret manager and store them without printing/logging their values. Back them up securely and keep them stable; the first encrypts stored MFA material and the second signs enrollment/session tokens. Loss or rotation of either key requires a controlled recovery plan.
-- Firebase Admin Application Default Credentials: attach a dedicated service account to the runtime on Google Cloud; elsewhere, mount the credential file securely and set `GOOGLE_APPLICATION_CREDENTIALS` to its absolute path. The checked-in Firebase web config is not a server credential. Verify the Admin SDK can validate a real Firebase ID token before enabling admin sign-in.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` for owner inquiry email notifications.
+- `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_VERSION`, `WHATSAPP_TEMPLATE_NAME`, and `WHATSAPP_TEMPLATE_LANGUAGE` for the official WhatsApp Business Cloud API.
+- Firebase Admin Application Default Credentials: attach a dedicated service account to the runtime on Google Cloud; elsewhere, mount the credential file securely and set `GOOGLE_APPLICATION_CREDENTIALS` to its absolute path. The checked-in Firebase web config is not a server credential. Verify the Admin SDK can validate a real Firebase ID token before enabling Firebase sign-in.
 - `APP_URL` and `ALLOWED_ORIGINS` for the deployed HTTPS origin(s).
 - Optional `ADMIN_MFA_ISSUER` for the authenticator label.
 
@@ -147,7 +155,7 @@ npm run build
 npm run start
 ```
 
-At `/admin`, the provisioned administrator signs in with Firebase, scans the one-time QR with Google Authenticator (or another RFC 6238-compatible app), and confirms a six-digit code. The server encrypts the seed with AES-256-GCM, consumes each OTP counter once, and issues an eight-hour HttpOnly, Secure, SameSite=Strict cookie bound to the Firebase authentication session. Admin APIs enforce Firebase authentication, database role, and MFA on the server; browser role checks are only presentation.
+At `/admin`, the provisioned administrator signs in with their authorized Google account through Firebase, scans the one-time QR with Google Authenticator (or another RFC 6238-compatible app), and confirms a six-digit code. The server encrypts the seed with AES-256-GCM, consumes each OTP counter once, and issues an eight-hour HttpOnly, Secure, SameSite=Strict MFA cookie bound to the verified Firebase session. Admin APIs enforce server-side identity, database role, and MFA; browser role checks are only presentation.
 
 Ten recovery codes are displayed once after enrollment. The setup screen requires downloading the codes before continuing; they are never stored in browser storage and the database stores keyed hashes only. Each code is consumed atomically and starts a replacement-authenticator enrollment, revoking prior administrator sessions. If all recovery codes and the authenticator are lost, recovery must be performed out of band by an authorized operator after independently verifying the administrator's identity; the operator must clear the MFA fields and increment `admin_mfa_session_version` in a controlled database transaction. There is no email, PIN, or frontend-only bypass.
 
@@ -158,17 +166,18 @@ Enrollment QR sessions expire after ten minutes. Five failed code attempts lock 
 See `.env.example` for placeholder configuration variables:
 - `VITE_GOOGLE_MAPS_API_KEY`: Enables embedded Google Maps street tiles (otherwise displays a coordinate map preview with direct Google Maps links).
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: Optional remote image storage credentials.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`: Optional SMTP email transport for inquiry notifications.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`: Required SMTP email transport for successful contact, property, and advisor inquiry submissions; messages go to `chaudharyazharlda@gmail.com`.
+- `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_VERSION`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE`: Optional official WhatsApp Business Cloud API integration for alerts to `+351 920 609 986`. Create an approved template with six body placeholders in this order: visitor name, phone, email, inquiry type/subject/message, property title/reference, UTC submission timestamp. The Meta business must also be permitted to send to the owner's opted-in number. The API response confirms acceptance by Meta, not delivery receipt; when automatic delivery is unavailable or fails, users receive a prefilled click-to-chat link. Delivery receipts require a configured webhook.
 - `INITIAL_ADMIN_EMAIL`: One-time initial `super_admin` bootstrap email; must be Firebase-verified. Existing production users require explicit, audited role provisioning.
 - `ADMIN_MFA_ENCRYPTION_KEY`, `ADMIN_MFA_SESSION_KEY`: Required independent base64-encoded 32-byte keys in production.
 - `ADMIN_MFA_ISSUER`: Optional issuer label for authenticator apps.
-- `DEMO_MODE`: Optional explicit switch for the temporary, read-only sample property catalog; defaults to database-backed routes when unset or `false`.
+- `DEMO_MODE`: Optional switch for the temporary, read-only sample property catalog; production defaults to demo when unset, and explicit `false` selects database-backed routes.
 - `GOOGLE_APPLICATION_CREDENTIALS`: Optional absolute path to a securely mounted Firebase Admin service-account credential outside Google Cloud; prefer an attached runtime identity on Google Cloud.
 - `DB_ADMIN_CONNECTION_URI`: Operator-shell-only PostgreSQL connection URI for the documented manual migration; do not add it to application runtime configuration.
 
 ## Security Safeguards
 
-- Server-side Firebase ID token verification on every protected route.
+- Server-side Firebase ID token verification, role checks, and MFA session verification for protected administrator endpoints.
 - Server-enforced TOTP for admin actions, with encrypted seeds, one-time QR enrollment, replay protection, one-time hashed recovery codes, and short-lived HttpOnly MFA sessions.
 - Role-based access control and ownership checks enforced on backend API handlers.
 - Parameterized Drizzle ORM queries with Zod input validation.

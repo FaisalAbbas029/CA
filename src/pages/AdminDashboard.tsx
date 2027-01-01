@@ -49,7 +49,9 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { AnimatedCounter } from '../components/Motion';
 import { PropertyWizard } from '../components/PropertyWizard';
 import { SafeImage } from '../components/SafeImage';
+import { LanguageSelector } from '../components/LanguageSelector';
 import { useAuth } from '../context/AuthContext';
+import { LocalizedContent, useTranslation } from '../context/LocaleContext';
 import { authFetch } from '../lib/firebase';
 import type {
   AgentSummary,
@@ -158,6 +160,7 @@ const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
 };
 
 function StatusBadge({ value }: { value: string }) {
+  const { t } = useTranslation();
   const tone =
     value === 'active' || value === 'approved' || value === 'published' || value === 'responded'
       ? 'border-[#219653]/30 bg-[#219653]/10 text-[#1b7a44]'
@@ -169,13 +172,14 @@ function StatusBadge({ value }: { value: string }) {
 
   return (
     <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider ${tone}`}>
-      {statusLabel(value)}
+      {t(statusLabel(value))}
     </span>
   );
 }
 
 export function AdminDashboard() {
   const { user, settings, loading: authLoading, notify, refreshSettings, signOut } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const [tab, setTab] = useState<AdminTab>('dashboard');
@@ -517,31 +521,34 @@ export function AdminDashboard() {
   // Elegant signing-out transition screen
   if (signingOut) {
     return (
+      <LocalizedContent>
       <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#111111] px-4 text-center text-white">
         <BrandLogo tone="dark" size="lg" showWordmark={false} />
         <Loader2 className="mt-6 h-6 w-6 animate-spin text-[#C9A227]" />
         <h1 className="mt-4 text-xl font-extrabold tracking-tight">Signing you out…</h1>
         <p className="mt-1.5 text-sm text-white/65">Closing your secure administrator session.</p>
       </div>
+      </LocalizedContent>
     );
   }
 
-  // Luxury full-screen auth loading state
   if (authLoading) {
     return (
-      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#111111] px-4 text-center text-white">
-        <BrandLogo tone="dark" size="md" showWordmark={false} />
-        <Loader2 className="mt-5 h-5 w-5 animate-spin text-[#C9A227]" />
-        <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#E4C76B]">
-          Verifying Session
-        </p>
-      </div>
+      <LocalizedContent>
+        <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#111111] px-4 text-center text-white">
+          <BrandLogo tone="dark" size="md" showWordmark={false} />
+          <Loader2 className="mt-5 h-5 w-5 animate-spin text-[#C9A227]" />
+          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#E4C76B]">
+            {t('Verifying Session')}
+          </p>
+        </div>
+      </LocalizedContent>
     );
   }
 
-  // Luxury full-screen unauthenticated gate matching homepage hero benchmark
   if (!user) {
     return (
+      <LocalizedContent>
       <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#111111] px-4 py-10">
         <picture className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
           <source type="image/webp" srcSet="/assets/hero/slide-3-pool.webp" />
@@ -555,19 +562,21 @@ export function AdminDashboard() {
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-[#111111]/95 via-[#111111]/70 to-[#111111]/85"
         />
+        <div className="absolute right-4 top-4 z-20">
+          <LanguageSelector />
+        </div>
         <div className="anim-scale-in relative z-10 w-full max-w-md rounded-2xl border border-[#C9A227]/30 bg-[#FFFFFF] p-6 sm:p-8 text-center shadow-2xl">
           <div className="mx-auto flex justify-center">
             <BrandLogo tone="light" size="md" showWordmark={false} />
           </div>
           <span className="mt-4 inline-flex items-center gap-1.5 rounded border border-[#C9A227]/35 bg-[#C9A227]/12 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#8C6D11]">
-            <KeyRound className="h-3 w-3" /> Restricted Console
+            <KeyRound className="h-3 w-3" /> {t('Administrator Portal')}
           </span>
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-[#111111]">
-            Administrator Sign-In Required
+            {t('Admin Sign-In Required')}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#777777]">
-            Sign in with an authorized administrator Google account to access inventory controls,
-            analytics, user roles, and company settings for {siteName}.
+            {t('Sign in with an authorized Google administrator account to access inventory controls, analytics, user roles, and company settings for')} {siteName}.
           </p>
           <div className="mt-6 flex flex-col gap-2.5">
             <Link
@@ -575,7 +584,7 @@ export function AdminDashboard() {
               className="group inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#111111] px-5 py-3 text-sm font-bold text-[#E4C76B] hover:bg-[#252525]"
             >
               <ShieldCheck className="h-4 w-4 text-[#C9A227]" />
-              Sign In to Admin Console
+              {t('Continue with Google Account')}
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
             <Link
@@ -588,12 +597,14 @@ export function AdminDashboard() {
           </div>
         </div>
       </div>
+      </LocalizedContent>
     );
   }
 
   // Luxury access-denied gate for non-admin accounts
   if (!isAdmin) {
     return (
+      <LocalizedContent>
       <div className="flex min-h-[100dvh] items-center justify-center bg-[#F8F8F6] px-4 py-10">
         <div className="anim-scale-in w-full max-w-md rounded-2xl border border-[#EAEAEA] bg-white p-6 sm:p-8 text-center shadow-lg">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[#DC3545]/25 bg-[#DC3545]/8 text-[#DC3545]">
@@ -623,11 +634,13 @@ export function AdminDashboard() {
           </div>
         </div>
       </div>
+      </LocalizedContent>
     );
   }
 
   if (mfaChecking) {
     return (
+      <LocalizedContent>
       <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#111111] px-4 text-center text-white">
         <BrandLogo tone="dark" size="md" showWordmark={false} />
         <Loader2 className="mt-5 h-5 w-5 animate-spin text-[#C9A227]" />
@@ -635,11 +648,13 @@ export function AdminDashboard() {
           Verifying administrator security
         </p>
       </div>
+      </LocalizedContent>
     );
   }
 
   if (mfaStatusError) {
     return (
+      <LocalizedContent>
       <div className="flex min-h-[100dvh] items-center justify-center bg-[#F8F8F6] px-4 py-8">
         <div className="w-full max-w-lg rounded-2xl border border-[#EAEAEA] bg-white p-6 text-center shadow-lg sm:p-8">
           <ShieldAlert className="mx-auto h-8 w-8 text-[#DC3545]" />
@@ -665,6 +680,7 @@ export function AdminDashboard() {
           </div>
         </div>
       </div>
+      </LocalizedContent>
     );
   }
 
@@ -770,34 +786,35 @@ export function AdminDashboard() {
   };
 
   const navItems: Array<AdminNavItem<AdminTab>> = [
-    { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, section: 'Overview' },
-    { key: 'properties', label: 'Properties', badge: properties.length, icon: Building2, section: 'Inventory' },
-    { key: 'add_property', label: 'Add Property', icon: PlusCircle, section: 'Inventory' },
-    { key: 'approvals', label: 'Pending Queue', badge: pendingProps.length, icon: Clock, section: 'Inventory' },
-    { key: 'categories', label: 'Categories', icon: FolderTree, section: 'Inventory' },
-    { key: 'locations', label: 'Locations', icon: MapPin, section: 'Inventory' },
-    { key: 'agents', label: 'Advisors & Agents', icon: Users, section: 'People & Leads' },
-    { key: 'users', label: 'Users & Roles', icon: ShieldAlert, section: 'People & Leads' },
-    { key: 'inquiries', label: 'Inquiries', badge: inquiries.filter((i) => i.status === 'new').length, icon: MessageSquare, section: 'People & Leads' },
-    { key: 'reviews', label: 'Reviews', icon: Star, section: 'People & Leads' },
-    { key: 'testimonials', label: 'Testimonials', icon: Quote, section: 'Content & System' },
-    { key: 'blog', label: 'Blog Posts', icon: FileText, section: 'Content & System' },
-    { key: 'notifications', label: 'Broadcasts', icon: Bell, section: 'Content & System' },
-    { key: 'cms', label: 'Website Content', icon: Globe, section: 'Content & System' },
-    { key: 'audit', label: 'Audit Logs', icon: ClipboardList, section: 'Content & System' },
+    { key: 'dashboard', label: t('Dashboard'), icon: LayoutDashboard, section: t('Overview') },
+    { key: 'properties', label: t('Properties'), badge: properties.length, icon: Building2, section: t('Inventory') },
+    { key: 'add_property', label: t('Add Property'), icon: PlusCircle, section: t('Inventory') },
+    { key: 'approvals', label: t('Pending Queue'), badge: pendingProps.length, icon: Clock, section: t('Inventory') },
+    { key: 'categories', label: t('Categories'), icon: FolderTree, section: t('Inventory') },
+    { key: 'locations', label: t('Locations'), icon: MapPin, section: t('Inventory') },
+    { key: 'agents', label: t('Advisors & Agents'), icon: Users, section: t('People & Leads') },
+    { key: 'users', label: t('Users & Roles'), icon: ShieldAlert, section: t('People & Leads') },
+    { key: 'inquiries', label: t('Inquiries'), badge: inquiries.filter((i) => i.status === 'new').length, icon: MessageSquare, section: t('People & Leads') },
+    { key: 'reviews', label: t('Reviews'), icon: Star, section: t('People & Leads') },
+    { key: 'testimonials', label: t('Testimonials'), icon: Quote, section: t('Content & System') },
+    { key: 'blog', label: t('Blog Posts'), icon: FileText, section: t('Content & System') },
+    { key: 'notifications', label: t('Broadcasts'), icon: Bell, section: t('Content & System') },
+    { key: 'cms', label: t('Website Content'), icon: Globe, section: t('Content & System') },
+    { key: 'audit', label: t('Audit Logs'), icon: ClipboardList, section: t('Content & System') },
   ];
 
   const meta = TAB_META[tab];
 
   return (
+    <LocalizedContent>
     <>
       <AdminShell
         user={user}
         siteName={siteName}
         navItems={navItems}
         activeTab={tab}
-        pageTitle={meta.title}
-        pageSubtitle={meta.subtitle}
+        pageTitle={t(meta.title)}
+        pageSubtitle={t(meta.subtitle)}
         pendingCount={pendingProps.length}
         globalSearch={globalSearch}
         onGlobalSearchChange={setGlobalSearch}
@@ -2070,5 +2087,6 @@ export function AdminDashboard() {
         onCancel={() => !deleting && setPendingDelete(null)}
       />
     </>
+    </LocalizedContent>
   );
 }
