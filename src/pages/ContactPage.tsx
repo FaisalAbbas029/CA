@@ -120,7 +120,7 @@ export function ContactPage() {
         </div>
       </Reveal>
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-flow-row-dense lg:grid-cols-12">
         <Reveal className="lg:col-span-7 lg:col-start-6" delayMs={60}>
           <div className="rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-6 sm:p-8">
             <h2 className="text-xl font-bold text-[#111111]">{t('Send a Message')}</h2>
