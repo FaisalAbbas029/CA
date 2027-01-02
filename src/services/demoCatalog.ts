@@ -1,5 +1,6 @@
 import type {
   AmenityItem,
+  AgentSummary,
   LocationItem,
   PropertyCategory,
   PropertyImage,
@@ -40,6 +41,47 @@ const locations: LocationItem[] = [
   { id: -10, slug: 'lisbon-santos', country: 'Portugal', stateProvince: 'Lisbon District', city: 'Lisboa', neighborhood: 'Santos', latitude: '38.7078', longitude: '-9.1550', description: 'A creative riverside neighborhood with design-led city spaces.', imageUrl: propertyPhotos.residence, isPopular: false },
   { id: -11, slug: 'carcavelos-centre', country: 'Portugal', stateProvince: 'Lisbon District', city: 'Carcavelos', neighborhood: 'Carcavelos Centre', latitude: '38.6812', longitude: '-9.3340', description: 'A relaxed coastal community with beach access and commuter links.', imageUrl: propertyPhotos.villa, isPopular: false },
   { id: -12, slug: 'lisbon-alfama', country: 'Portugal', stateProvince: 'Lisbon District', city: 'Lisboa', neighborhood: 'Alfama', latitude: '38.7110', longitude: '-9.1290', description: 'A historic hillside quarter with traditional streets and river views.', imageUrl: propertyPhotos.penthouse, isPopular: false },
+];
+
+const demoAgents: AgentSummary[] = [
+  {
+    id: -1,
+    slug: 'memona',
+    displayName: 'MEMONA',
+    designation: 'GESTORA DE OPERACOES',
+    experienceYears: 0,
+    phone: '+351 920 521 314',
+    whatsapp: '+351 920 521 314',
+    email: 'chaudharyazharlda@gmail.com',
+    city: 'Lisboa',
+    bio: 'Operations and client coordination for CHAUDHAR AZHAR UNIPESSOAL LDA.',
+    avatarUrl: null,
+    isVerified: false,
+    isFeatured: true,
+    status: 'active',
+    ratingAvg: null,
+    reviewCount: 0,
+    listingCount: 0,
+  },
+  {
+    id: -2,
+    slug: 'kainat',
+    displayName: 'KAINAT',
+    designation: 'ASSISTENTE ADMINISTRATIVA',
+    experienceYears: 0,
+    phone: '+351 920 521 314',
+    whatsapp: '+351 920 521 314',
+    email: 'chaudharyazharlda@gmail.com',
+    city: 'Lisboa',
+    bio: 'Administrative support and client assistance for CHAUDHAR AZHAR UNIPESSOAL LDA.',
+    avatarUrl: null,
+    isVerified: false,
+    isFeatured: true,
+    status: 'active',
+    ratingAvg: null,
+    reviewCount: 0,
+    listingCount: 0,
+  },
 ];
 
 interface DemoListingInput {
@@ -463,6 +505,21 @@ export function getDemoLocations(): LocationItem[] {
     ...location,
     propertyCount: properties.filter((property) => property.locationId === location.id).length,
   }));
+}
+
+export function getDemoAgents(featuredOnly = false): AgentSummary[] {
+  return demoAgents
+    .filter((agent) => !featuredOnly || agent.isFeatured)
+    .map((agent) => ({ ...agent }));
+}
+
+export function getDemoAgent(idOrSlug: string): AgentSummary | null {
+  const numericId = Number(idOrSlug);
+  return demoAgents.find(
+    (agent) =>
+      agent.slug === idOrSlug ||
+      (Number.isSafeInteger(numericId) && agent.id === numericId),
+  ) ?? null;
 }
 
 export function getDemoProperties(query: Record<string, unknown>) {

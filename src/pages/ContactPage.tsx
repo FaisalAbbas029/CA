@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Clock, ExternalLink, Globe, Mail, MapPin, MessageCircle } from 'lucide-react';
+import { Clock, ExternalLink, Globe, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { LocationMap } from '../components/LocationMap';
 import { Reveal } from '../components/Motion';
 import { useAuth } from '../context/AuthContext';
@@ -8,7 +8,6 @@ import { optionalAuthFetch } from '../lib/firebase';
 import {
   BUSINESS_EMAIL,
   BUSINESS_WHATSAPP_PHONE,
-  BUSINESS_WHATSAPP_URL,
   buildInquiryMessageText,
 } from '../utils/inquiryMessage';
 import { buildWhatsAppUrl } from '../utils/propertyMath';
@@ -19,6 +18,9 @@ export function ContactPage() {
   const { t } = useTranslation();
   const brand = settings?.brand;
   const siteName = brand?.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
+  const contactPhone = brand?.contactPhone || BUSINESS_WHATSAPP_PHONE;
+  const contactEmail = brand?.contactEmail || BUSINESS_EMAIL;
+  const whatsappUrl = `https://wa.me/${contactPhone.replace(/\D/g, '')}`;
 
   useSeoMeta({
     title: t('Contact Us'),
@@ -247,23 +249,32 @@ export function ContactPage() {
               </div>
             </div>
             <div className="flex items-center gap-3 text-sm text-[#111111]">
+              <Phone className="h-5 w-5 shrink-0 text-[#C9A227]" />
+              <a
+                href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}
+                className="break-words hover:text-[#8C6D11] hover:underline"
+              >
+                {contactPhone}
+              </a>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-[#111111]">
               <MessageCircle className="h-5 w-5 shrink-0 text-[#25D366]" aria-hidden="true" />
               <a
-                href={BUSINESS_WHATSAPP_URL}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="break-words hover:text-[#1B7E45] hover:underline"
               >
-                {BUSINESS_WHATSAPP_PHONE}
+                WhatsApp: {contactPhone}
               </a>
             </div>
             <div className="flex items-center gap-3 text-sm text-[#111111]">
               <Mail className="h-5 w-5 shrink-0 text-[#C9A227]" />
               <a
-                href={`mailto:${BUSINESS_EMAIL}`}
+                href={`mailto:${contactEmail}`}
                 className="break-all hover:text-[#8C6D11] hover:underline"
               >
-                {BUSINESS_EMAIL}
+                {contactEmail}
               </a>
             </div>
             <div className="flex items-center gap-3 text-sm text-[#111111]">

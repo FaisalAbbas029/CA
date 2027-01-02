@@ -75,7 +75,7 @@ export function PropertyDetailPage() {
   useSeoMeta({
     title: property ? t(property.title) : t('Property Listing'),
     description: property
-      ? `${t(property.title)} — ${formatCurrency(property.price, property.currency)} · ${property.bedrooms} bed, ${property.bathrooms} bath · ${property.locationCity || property.address}`
+      ? `${t(property.title)} — ${property.isDemo ? t('Coming soon') : formatCurrency(property.price, property.currency)} · ${property.bedrooms} bed, ${property.bathrooms} bath · ${property.locationCity || property.address}`
       : 'View full property specifications, photography, amenities, and inquiry options.',
     image: property?.coverImage || property?.images?.[0]?.url || null,
     jsonLd: property
@@ -406,8 +406,8 @@ export function PropertyDetailPage() {
 
         <div className="md:text-right">
           <p className="text-3xl font-extrabold text-[#111111] tabular-nums">
-            {formatCurrency(property.price, property.currency)}
-            {property.listingType === 'rent' && (
+            {property.isDemo ? t('Coming soon') : formatCurrency(property.price, property.currency)}
+            {!property.isDemo && property.listingType === 'rent' && (
               <span className="text-sm font-medium text-[#777777]"> / month</span>
             )}
           </p>
@@ -564,7 +564,7 @@ export function PropertyDetailPage() {
           </Reveal>
 
           {/* Mortgage Calculator */}
-          {property.listingType !== 'rent' && (
+          {!property.isDemo && property.listingType !== 'rent' && (
             <Reveal>
               <MortgageCalculator initialPrice={Number(property.price)} currency={property.currency} />
             </Reveal>

@@ -18,6 +18,8 @@ import {
 } from '../db/schema.ts';
 import { optionalAuth, type AuthRequest } from '../middleware/auth.ts';
 import {
+  getDemoAgent,
+  getDemoAgents,
   getDemoCategories,
   getDemoLocations,
   isDemoModeEnabled,
@@ -121,7 +123,8 @@ publicRoutes.get('/amenities', async (_req, res) => {
 
 publicRoutes.get('/agents', async (req, res) => {
   if (isDemoModeEnabled()) {
-    res.json({ agents: [], demoMode: true });
+    const featuredOnly = req.query['featured'] === 'true';
+    res.json({ agents: getDemoAgents(featuredOnly), demoMode: true });
     return;
   }
 
@@ -158,7 +161,12 @@ publicRoutes.get('/agents', async (req, res) => {
 
 publicRoutes.get('/agents/:idOrSlug', optionalPublicAuth, async (req: AuthRequest, res) => {
   if (isDemoModeEnabled()) {
-    res.status(404).json({ error: 'Agent profile not found.' });
+    const agent = getDemoAgent(req.params['idOrSlug']);
+    if (!agent) {
+      res.status(404).json({ error: 'Agent profile not found.' });
+      return;
+    }
+    res.json({ agent, properties: [], reviews: [], demoMode: true });
     return;
   }
 

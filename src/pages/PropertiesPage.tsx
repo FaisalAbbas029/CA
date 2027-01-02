@@ -97,8 +97,8 @@ export function PropertiesPage() {
       const label = loc ? (loc.neighborhood ? `${loc.neighborhood}, ${loc.city}` : loc.city) : location;
       chips.push({ key: 'location', label: `${t('Location')}: ${label}` });
     }
-    if (minPrice) chips.push({ key: 'minPrice', label: `${t('Min')} ${formatCurrency(minPrice, demoMode ? 'EUR' : 'USD')}` });
-    if (maxPrice) chips.push({ key: 'maxPrice', label: `${t('Max')} ${formatCurrency(maxPrice, demoMode ? 'EUR' : 'USD')}` });
+    if (!demoMode && minPrice) chips.push({ key: 'minPrice', label: `${t('Min')} ${formatCurrency(minPrice, 'USD')}` });
+    if (!demoMode && maxPrice) chips.push({ key: 'maxPrice', label: `${t('Max')} ${formatCurrency(maxPrice, 'USD')}` });
     if (bedrooms) chips.push({ key: 'bedrooms', label: `${bedrooms}+ ${t('Beds')}` });
     if (bathrooms) chips.push({ key: 'bathrooms', label: `${bathrooms}+ ${t('Baths')}` });
     if (minArea) chips.push({ key: 'minArea', label: `${t('Min')} ${Number(minArea).toLocaleString()} ${demoMode ? 'm²' : 'sq ft'}` });
@@ -334,9 +334,10 @@ export function PropertiesPage() {
         </select>
       </div>
 
+      {!demoMode && (
       <div>
         <span className="block text-xs font-semibold text-[#111111]">
-          {t('Price Range')}{demoMode ? ' (EUR)' : ''}
+          {t('Price Range')}
         </span>
         <div className="mt-1.5 grid grid-cols-2 gap-2">
           <input
@@ -359,6 +360,7 @@ export function PropertiesPage() {
           />
         </div>
       </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2">
         <div>

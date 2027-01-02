@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom';
-import { Clock, ExternalLink, Mail, MapPin, MessageCircle } from 'lucide-react';
+import { Clock, ExternalLink, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../context/LocaleContext';
 import { BrandLogo } from './BrandLogo';
 import {
   BUSINESS_EMAIL,
   BUSINESS_WHATSAPP_PHONE,
-  BUSINESS_WHATSAPP_URL,
 } from '../utils/inquiryMessage';
 
 export function Footer() {
@@ -14,6 +13,9 @@ export function Footer() {
   const { t } = useTranslation();
   const brand = settings?.brand;
   const siteName = brand?.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
+  const contactPhone = brand?.contactPhone || BUSINESS_WHATSAPP_PHONE;
+  const contactEmail = brand?.contactEmail || BUSINESS_EMAIL;
+  const whatsappUrl = `https://wa.me/${contactPhone.replace(/\D/g, '')}`;
 
   return (
     <footer className="bg-[#111111] text-white border-t border-[#C9A227]/25">
@@ -66,23 +68,32 @@ export function Footer() {
                 </span>
               </li>
               <li className="flex items-center gap-2.5">
+                <Phone className="h-4 w-4 shrink-0 text-[#C9A227]" />
+                <a
+                  href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}
+                  className="min-w-0 break-words hover:text-[#E4C76B] hover:underline"
+                >
+                  {contactPhone}
+                </a>
+              </li>
+              <li className="flex items-center gap-2.5">
                 <MessageCircle className="h-4 w-4 shrink-0 text-[#25D366]" aria-hidden="true" />
                 <a
-                  href={BUSINESS_WHATSAPP_URL}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="min-w-0 break-words hover:text-[#E4C76B] hover:underline"
                 >
-                  {BUSINESS_WHATSAPP_PHONE}
+                  WhatsApp: {contactPhone}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-[#C9A227]" />
                 <a
-                  href={`mailto:${BUSINESS_EMAIL}`}
+                  href={`mailto:${contactEmail}`}
                   className="min-w-0 break-all hover:text-[#E4C76B] hover:underline"
                 >
-                  {BUSINESS_EMAIL}
+                  {contactEmail}
                 </a>
               </li>
               {brand?.businessHours && (

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   getDemoCategories,
   getDemoLocations,
+  getDemoAgents,
+  getDemoAgent,
   getDemoProperties,
   getDemoProperty,
   getFeaturedDemoProperties,
@@ -38,8 +40,17 @@ test('demo mode requires the explicit true value', () => {
 test('demo catalog metadata counts match the sample inventory', () => {
   const categories = getDemoCategories();
   const locations = getDemoLocations();
+  const agents = getDemoAgents();
   assert.equal(categories.reduce((sum, category) => sum + (category.propertyCount ?? 0), 0), 12);
   assert.equal(locations.reduce((sum, location) => sum + (location.propertyCount ?? 0), 0), 12);
+  assert.deepEqual(
+    agents.map((agent) => [agent.displayName, agent.designation]),
+    [
+      ['MEMONA', 'GESTORA DE OPERACOES'],
+      ['KAINAT', 'ASSISTENTE ADMINISTRATIVA'],
+    ],
+  );
+  assert.equal(getDemoAgent('memona')?.phone, '+351 920 521 314');
   assert.ok(locations.some((location) => location.isPopular && location.propertyCount));
 });
 

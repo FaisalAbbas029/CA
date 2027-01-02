@@ -91,8 +91,8 @@ export function PropertyCard({ property, view = 'grid', onStatusChange }: Proper
                 </Link>
               </div>
               <p className="text-lg sm:text-xl font-extrabold text-[#111111] tabular-nums whitespace-nowrap shrink-0">
-                {formatCurrency(property.price, property.currency)}
-                {property.listingType === 'rent' && (
+                {property.isDemo ? t('Coming soon') : formatCurrency(property.price, property.currency)}
+                {!property.isDemo && property.listingType === 'rent' && (
                   <span className="text-xs font-medium text-[#777777]">/mo</span>
                 )}
               </p>
@@ -254,8 +254,8 @@ export function PropertyCard({ property, view = 'grid', onStatusChange }: Proper
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#EAEAEA] pt-4">
           <p className="text-base sm:text-lg font-extrabold text-[#111111] tabular-nums">
-            {formatCurrency(property.price, property.currency)}
-            {property.listingType === 'rent' && (
+            {property.isDemo ? t('Coming soon') : formatCurrency(property.price, property.currency)}
+            {!property.isDemo && property.listingType === 'rent' && (
               <span className="text-xs font-medium text-[#777777]">/mo</span>
             )}
           </p>
