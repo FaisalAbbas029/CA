@@ -6,6 +6,11 @@ import type {
   PropertyImage,
   PropertySummary,
 } from '../types/index.ts';
+import {
+  PUBLIC_PROPERTY_CATEGORIES,
+  getPublicPropertyCategory,
+} from '../utils/propertyCategories.ts';
+import { BUSINESS_EMAIL, KAINAT_WHATSAPP_PHONE } from '../utils/inquiryMessage.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -18,15 +23,15 @@ const propertyPhotos = {
   terrace: '/assets/hero/slide-6-terrace.webp',
 } as const;
 
-const categories: PropertyCategory[] = [
-  { id: -1, slug: 'apartment', name: 'Apartments', description: 'Curated city and coastal apartments.', iconName: 'Building2', sortOrder: 1, isActive: true },
-  { id: -2, slug: 'villa', name: 'Villas', description: 'Distinctive private homes and villas.', iconName: 'House', sortOrder: 2, isActive: true },
-  { id: -3, slug: 'penthouse', name: 'Penthouses', description: 'Elevated residences with expansive outlooks.', iconName: 'Building2', sortOrder: 3, isActive: true },
-  { id: -4, slug: 'townhouse', name: 'Townhouses', description: 'Character homes in established neighborhoods.', iconName: 'House', sortOrder: 4, isActive: true },
-  { id: -5, slug: 'commercial', name: 'Commercial', description: 'Representative commercial spaces.', iconName: 'Building2', sortOrder: 5, isActive: true },
-  { id: -6, slug: 'duplex', name: 'Duplexes', description: 'Multi-level homes with room to spread out.', iconName: 'House', sortOrder: 6, isActive: true },
-  { id: -7, slug: 'estate', name: 'Country Estates', description: 'Space and privacy beyond the city.', iconName: 'House', sortOrder: 7, isActive: true },
-];
+const categories: PropertyCategory[] = PUBLIC_PROPERTY_CATEGORIES.map((category, index) => ({
+  id: -(index + 1),
+  slug: category.slug,
+  name: category.name,
+  description: category.description,
+  iconName: category.iconName,
+  sortOrder: index + 1,
+  isActive: true,
+}));
 
 const locations: LocationItem[] = [
   { id: -1, slug: 'lisbon-principe-real', country: 'Portugal', stateProvince: 'Lisbon District', city: 'Lisboa', neighborhood: 'Príncipe Real', latitude: '38.7165', longitude: '-9.1490', description: 'A leafy central Lisbon neighborhood known for historic streets and independent boutiques.', imageUrl: propertyPhotos.residence, isPopular: true },
@@ -48,13 +53,13 @@ const demoAgents: AgentSummary[] = [
     id: -1,
     slug: 'memona',
     displayName: 'MEMONA',
-    designation: 'GESTORA DE OPERACOES',
+    designation: 'GESTORA DE OPERAÇÕES',
     experienceYears: 0,
-    phone: '+351 920 521 314',
-    whatsapp: '+351 920 521 314',
-    email: 'chaudharyazharlda@gmail.com',
-    city: 'Lisboa',
-    bio: 'Operations and client coordination for CHAUDHAR AZHAR UNIPESSOAL LDA.',
+    phone: null,
+    whatsapp: null,
+    email: BUSINESS_EMAIL,
+    city: null,
+    bio: null,
     avatarUrl: null,
     isVerified: false,
     isFeatured: true,
@@ -69,11 +74,11 @@ const demoAgents: AgentSummary[] = [
     displayName: 'KAINAT',
     designation: 'ASSISTENTE ADMINISTRATIVA',
     experienceYears: 0,
-    phone: '+351 920 521 314',
-    whatsapp: '+351 920 521 314',
-    email: 'chaudharyazharlda@gmail.com',
-    city: 'Lisboa',
-    bio: 'Administrative support and client assistance for CHAUDHAR AZHAR UNIPESSOAL LDA.',
+    phone: KAINAT_WHATSAPP_PHONE,
+    whatsapp: KAINAT_WHATSAPP_PHONE,
+    email: BUSINESS_EMAIL,
+    city: null,
+    bio: null,
     avatarUrl: null,
     isVerified: false,
     isFeatured: true,
@@ -109,7 +114,10 @@ interface DemoListingInput {
 }
 
 function createDemoProperty(input: DemoListingInput): PropertySummary {
-  const category = categories.find((item) => item.slug === input.categorySlug);
+  const canonicalCategory = getPublicPropertyCategory(input.categorySlug);
+  const category = canonicalCategory
+    ? categories.find((item) => item.slug === canonicalCategory.slug)
+    : undefined;
   const location = locations.find((item) => item.slug === input.locationSlug);
   if (!category || !location) {
     throw new Error(`Invalid demo property reference: ${input.slug}`);
@@ -547,7 +555,7 @@ export function getDemoProperties(query: Record<string, unknown>) {
 
   let filtered = properties.filter((property) => {
     if (listingType && ['sale', 'rent', 'commercial'].includes(listingType) && property.listingType !== listingType) return false;
-    if (category && property.categorySlug !== category) return false;
+    if (category && property.categorySlug !== getPublicPropertyCategory(category)?.slug) return false;
     if (location) {
       const match = locations.find((item) => item.slug === location.toLocaleLowerCase());
       if (match ? property.locationId !== match.id : !locationTextMatches(property, location)) return false;

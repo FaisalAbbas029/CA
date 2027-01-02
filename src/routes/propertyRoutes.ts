@@ -17,6 +17,7 @@ import {
 import { optionalAuth, requireAuth, type AuthRequest } from '../middleware/auth.ts';
 import { requireAdminMfa } from '../middleware/adminMfa.ts';
 import { logAuditEvent } from '../services/audit.ts';
+import { getPublicPropertyCategory } from '../utils/propertyCategories.ts';
 import {
   getDemoProperty,
   getDemoProperties,
@@ -28,6 +29,7 @@ import { escapeLikePattern, parsePositiveIntId, slugify } from '../utils/propert
 import {
   createPropertySchema,
   enrichProperties,
+  getActivePublicCategoryRows,
   generateUniqueReferenceCode,
 } from './propertyHelpers.ts';
 
@@ -52,11 +54,23 @@ propertyRoutes.get('/properties/featured', optionalPublicAuth, async (req: AuthR
   }
 
   try {
+    const categoryRows = await getActivePublicCategoryRows();
+    const categoryIds = categoryRows.map((category) => category.id);
+    if (categoryIds.length === 0) {
+      res.json({ properties: [] });
+      return;
+    }
     const limit = Math.min(12, Math.max(1, Number(req.query['limit'] || 6)));
     const rows = await db
       .select()
       .from(properties)
-      .where(and(inArray(properties.status, ['active', 'approved']), eq(properties.isFeatured, true)))
+      .where(
+        and(
+          inArray(properties.status, ['active', 'approved']),
+          eq(properties.isFeatured, true),
+          inArray(properties.categoryId, categoryIds),
+        ),
+      )
       .orderBy(desc(properties.viewsCount), desc(properties.createdAt))
       .limit(limit);
 
@@ -91,24 +105,34 @@ propertyRoutes.get('/properties', optionalPublicAuth, async (req: AuthRequest, r
     const sort = String(req.query['sort'] || 'newest').trim();
     const page = Math.max(1, Number(req.query['page'] || 1));
     const pageSize = Math.min(36, Math.max(1, Number(req.query['pageSize'] || 9)));
+    const categoryRows = await getActivePublicCategoryRows();
+    const publicCategoryIds = categoryRows.map((category) => category.id);
+    if (publicCategoryIds.length === 0) {
+      res.json({ properties: [], total: 0, page, pageSize, totalPages: 1 });
+      return;
+    }
 
-    const conditions = [inArray(properties.status, ['active', 'approved'])];
+    const conditions = [
+      inArray(properties.status, ['active', 'approved']),
+      inArray(properties.categoryId, publicCategoryIds),
+    ];
 
     if (listingType && ['sale', 'rent', 'commercial'].includes(listingType)) {
       conditions.push(eq(properties.listingType, listingType));
     }
 
     if (categorySlug) {
-      const cat = await db
-        .select({ id: propertyCategories.id })
-        .from(propertyCategories)
-        .where(eq(propertyCategories.slug, categorySlug))
-        .limit(1);
-      if (cat.length === 0) {
+      const requestedCategory = getPublicPropertyCategory(categorySlug);
+      const categoryIds = requestedCategory
+        ? categoryRows
+            .filter((category) => getPublicPropertyCategory(category.slug)?.slug === requestedCategory.slug)
+            .map((category) => category.id)
+        : [];
+      if (categoryIds.length === 0) {
         res.json({ properties: [], total: 0, page, pageSize, totalPages: 1 });
         return;
       }
-      conditions.push(eq(properties.categoryId, cat[0].id));
+      conditions.push(inArray(properties.categoryId, categoryIds));
     }
 
     if (locationSlug) {
@@ -243,6 +267,11 @@ propertyRoutes.get('/properties/:idOrSlug', optionalPublicAuth, requireAdminMfa,
     }
 
     const prop = rows[0];
+    const categoryRows = await getActivePublicCategoryRows();
+    if (!categoryRows.some((category) => category.id === prop.categoryId)) {
+      res.status(404).json({ error: 'Property not found.' });
+      return;
+    }
     const isPublic = ['active', 'approved', 'sold', 'rented'].includes(prop.status);
     let isPrivileged = Boolean(
       req.appUser &&

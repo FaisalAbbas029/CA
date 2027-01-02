@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 
-const SITE_NAME = 'CHAUDHAR AZHAR UNIPESSOAL LDA';
+const SITE_NAME = 'CHAUDHARY AZHAR UNIPESSOAL LDA';
 const DEFAULT_DESCRIPTION =
-  'Residential and commercial real estate sales, rentals, and property management by CHAUDHAR AZHAR UNIPESSOAL LDA in Lisboa, Portugal.';
+  'Residential and commercial real estate sales, rentals, and property management by CHAUDHARY AZHAR UNIPESSOAL LDA in Lisboa, Portugal.';
 const JSON_LD_SCRIPT_ID = 'ca-jsonld';
 
 export interface SeoMetaOptions {

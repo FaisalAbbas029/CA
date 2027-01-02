@@ -85,7 +85,7 @@ export function createTotpSecret(): string {
 }
 
 export function createTotpProvisioningUri(secret: string, email: string): string {
-  const issuer = process.env['ADMIN_MFA_ISSUER']?.trim() || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
+  const issuer = process.env['ADMIN_MFA_ISSUER']?.trim() || 'CHAUDHARY AZHAR UNIPESSOAL LDA';
   const label = encodeURIComponent(`${issuer}:${email}`);
   const parameters = new URLSearchParams({
     secret,

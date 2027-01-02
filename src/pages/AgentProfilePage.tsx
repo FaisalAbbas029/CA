@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, MessageCircle, Phone } from 'lucide-react';
 import { Reveal } from '../components/Motion';
 import { PropertyCard } from '../components/PropertyCard';
 import { SafeImage } from '../components/SafeImage';
@@ -121,15 +121,15 @@ export function AgentProfilePage() {
         setWhatsappFallbackUrl(buildManualWhatsAppFallback());
       }
       if (!res.ok) {
-        if (data.inquiryId) {
-          setDeliveryError(data.error || 'Your inquiry was saved, but email delivery to our team failed. Please contact us directly or try again later.');
+        if (typeof serverFallback === 'string' || res.status >= 500) {
+          setDeliveryError(data.error || 'Unable to deliver your inquiry email. Please use WhatsApp to contact our team.');
         }
         notify(t(data.error || 'Please verify your message details.'), 'error');
         return;
       }
       setDeliveryError(null);
       setMessage('');
-      notify(t('Your message has been sent to the advisor.'), 'success');
+      notify(t('Your message has been sent to our team.'), 'success');
     } catch {
       setWhatsappFallbackUrl(buildManualWhatsAppFallback());
       notify(t('Unable to submit inquiry right now.'), 'error');
@@ -162,22 +162,13 @@ export function AgentProfilePage() {
                 <h1 className="text-2xl font-extrabold text-[#111111]">{agent.displayName}</h1>
                 {agent.isVerified && <CheckCircle2 className="h-5 w-5 text-[#219653]" />}
               </div>
-              <p className="text-sm font-medium text-[#777777]">{agent.designation}</p>
-              <p className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#111111] tabular-nums">
-                <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-[#C9A227]" /> {agent.city || 'National'}</span>
-                <span>{agent.experienceYears} {t('years experience')}</span>
-                <span>{listings.length} {t('active listings')}</span>
-              </p>
-              <p className="mt-4 text-sm leading-relaxed text-[#111111]">{agent.bio}</p>
+              <p className="text-sm font-medium text-[#777777]">{t(agent.designation)}</p>
               <div className="mt-4 flex flex-wrap gap-2.5 text-xs font-medium text-[#111111]">
                 {agent.phone && (
                   <a href={`tel:${agent.phone.replace(/[^\d+]/g, '')}`} className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[#EAEAEA] px-3 py-1.5 hover:bg-[#F8F8F6] break-all">
                     <Phone className="h-3.5 w-3.5 shrink-0" /> {agent.phone}
                   </a>
                 )}
-                <a href={`mailto:${agent.email}`} className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[#EAEAEA] px-3 py-1.5 hover:bg-[#F8F8F6] break-all">
-                  <Mail className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{agent.email}</span>
-                </a>
                 {waUrl && (
                   <a href={waUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-md bg-[#219653] px-3 py-1.5 text-white hover:bg-[#1B7E45]">
                     <MessageCircle className="h-3.5 w-3.5 shrink-0" /> WhatsApp

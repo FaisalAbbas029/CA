@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { authFetch } from '../lib/firebase';
 import type { AmenityItem, LocationItem, PropertyCategory, PropertySummary } from '../types';
 import { SafeImage } from './SafeImage';
-import { LocalizedContent } from '../context/LocaleContext';
+import { LocalizedContent, useTranslation } from '../context/LocaleContext';
 
 interface PropertyWizardProps {
   initialProperty?: PropertySummary | null;
@@ -25,6 +25,7 @@ const STEPS = [
 
 export function PropertyWizard({ initialProperty, isAdmin = false, onSuccess, onCancel }: PropertyWizardProps) {
   const { user, notify } = useAuth();
+  const { t } = useTranslation();
   const [step, setStep] = useState(0);
   const [categories, setCategories] = useState<PropertyCategory[]>([]);
   const [locations, setLocations] = useState<LocationItem[]>([]);
@@ -243,7 +244,7 @@ export function PropertyWizard({ initialProperty, isAdmin = false, onSuccess, on
                 className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-sm"
               >
                 {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
+                  <option key={c.id} value={c.id}>{t(c.name)}</option>
                 ))}
               </select>
             </label>

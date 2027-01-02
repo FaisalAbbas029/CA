@@ -42,6 +42,16 @@ test('property discovery and service labels are translated for Portuguese, Dutch
     'Change Administrator Password',
     'Restored Príncipe Real Townhouse',
     'River outlook',
+    'Coming Soon',
+    'Company License Number',
+    'Pending client information',
+    'Business hours awaiting confirmation',
+    'Apartment',
+    'Commercial Property',
+    'Chaudhary Azhar Real Estate was officially registered in 2023 and is committed to providing professional real estate services with a customer-focused approach.',
+    'Your message has been sent to our team.',
+    'Unable to deliver your inquiry email. Please use WhatsApp to contact our team.',
+    'Transparency notice: Demonstration property listings and testimonials are fictional and do not represent verified company inventory. Team profiles use client-provided information.',
     'A thoughtfully restored townhouse with bright reception rooms, refined period details and a private terrace. This fictional showcase home illustrates a central Lisbon residence with generous entertaining space.',
   ];
 
@@ -50,4 +60,8 @@ test('property discovery and service labels are translated for Portuguese, Dutch
       assert.notEqual(translateText(locale, label), label, `${locale} is missing: ${label}`);
     }
   }
+  assert.equal(translateText('pt', 'Villa'), 'Moradia');
+  assert.equal(translateText('pt', 'GESTORA DE OPERAÇÕES'), 'GESTORA DE OPERAÇÕES');
+  assert.notEqual(translateText('nl', 'GESTORA DE OPERAÇÕES'), 'GESTORA DE OPERAÇÕES');
+  assert.notEqual(translateText('ar', 'ASSISTENTE ADMINISTRATIVA'), 'ASSISTENTE ADMINISTRATIVA');
 });

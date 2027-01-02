@@ -209,7 +209,7 @@ export function AdminShell<T extends string>({
                 <p className="truncate text-[11px] font-extrabold tracking-[0.06em] text-[#E4C76B]">
                   {t('Admin Console')}
                 </p>
-                <p className="truncate text-[10px] text-white/50">CHAUDHAR AZHAR</p>
+                <p className="truncate text-[10px] text-white/50">CHAUDHARY AZHAR</p>
               </div>
             )}
           </Link>
@@ -235,7 +235,7 @@ export function AdminShell<T extends string>({
                     <p className="truncate text-[11px] font-extrabold tracking-[0.06em] text-[#E4C76B]">
                       {t('Admin Console')}
                     </p>
-                    <p className="truncate text-[10px] text-white/50">CHAUDHAR AZHAR</p>
+                    <p className="truncate text-[10px] text-white/50">CHAUDHARY AZHAR</p>
                   </div>
                 </div>
                 <button

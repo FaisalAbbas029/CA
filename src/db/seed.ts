@@ -795,7 +795,7 @@ export async function runSeedIfEmpty(): Promise<{ seeded: boolean }> {
         key: 'brand',
         description: 'Official company identity, registered address, contact fields, and social profiles',
         value: {
-          siteName: 'CHAUDHAR AZHAR UNIPESSOAL LDA',
+          siteName: 'CHAUDHARY AZHAR UNIPESSOAL LDA',
           logoUrl: '/assets/ca-logo-monogram.png',
           tagline: 'Residential and commercial real estate sales, rentals, and property management.',
           contactEmail: '',
@@ -826,7 +826,7 @@ export async function runSeedIfEmpty(): Promise<{ seeded: boolean }> {
         description: 'About Us editorial content editable by administrators',
         value: {
           intro:
-            'CHAUDHAR AZHAR UNIPESSOAL LDA operates across real estate purchase and sale, leasing and rental, property management, and accommodation services. Registered office details are sourced from public corporate registry records; additional profile details remain configurable in the Admin Panel.',
+            'CHAUDHARY AZHAR UNIPESSOAL LDA operates across real estate purchase and sale, leasing and rental, property management, and accommodation services. Registered office details are sourced from public corporate registry records; additional profile details remain configurable in the Admin Panel.',
           mission:
             'Deliver clear, dependable real estate representation grounded in verified property documentation and responsive client communication.',
           vision:
@@ -854,16 +854,16 @@ export async function runSeedIfEmpty(): Promise<{ seeded: boolean }> {
             },
           ],
           notice:
-            'Transparency notice: Sample property listings, demonstration advisor profiles, and sample testimonials shown in this marketplace are demonstration data and do not represent confirmed company inventory or personnel until replaced by an administrator.',
+            'Transparency notice: Demonstration property listings and testimonials are fictional and do not represent verified company inventory. Team profiles use client-provided information.',
         },
       },
       {
         key: 'seo',
         description: 'Default search engine optimization metadata',
         value: {
-          metaTitle: 'CHAUDHAR AZHAR UNIPESSOAL LDA — Real Estate Marketplace',
+          metaTitle: 'CHAUDHARY AZHAR UNIPESSOAL LDA — Real Estate Marketplace',
           metaDescription:
-            'CHAUDHAR AZHAR UNIPESSOAL LDA — residential and commercial real estate sales, rentals, and property management platform.',
+            'CHAUDHARY AZHAR UNIPESSOAL LDA — residential and commercial real estate sales, rentals, and property management platform.',
         },
       },
     ];

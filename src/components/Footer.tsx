@@ -12,9 +12,9 @@ export function Footer() {
   const { settings } = useAuth();
   const { t } = useTranslation();
   const brand = settings?.brand;
-  const siteName = brand?.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
-  const contactPhone = brand?.contactPhone || BUSINESS_WHATSAPP_PHONE;
-  const contactEmail = brand?.contactEmail || BUSINESS_EMAIL;
+  const siteName = brand?.siteName || 'CHAUDHARY AZHAR UNIPESSOAL LDA';
+  const contactPhone = BUSINESS_WHATSAPP_PHONE;
+  const contactEmail = BUSINESS_EMAIL;
   const whatsappUrl = `https://wa.me/${contactPhone.replace(/\D/g, '')}`;
 
   return (
@@ -32,7 +32,7 @@ export function Footer() {
               {t(brand?.tagline || 'Residential and commercial real estate sales, rentals, and property management.')}
             </p>
             <p className="text-xs leading-relaxed text-white/50">
-              {t('Demonstration property listings and sample profiles on this installation are clearly marked and do not represent verified company inventory.')}
+              {t('Demonstration property listings are fictional and do not represent verified company inventory.')}
             </p>
           </div>
 
@@ -96,12 +96,10 @@ export function Footer() {
                   {contactEmail}
                 </a>
               </li>
-              {brand?.businessHours && (
-                <li className="flex items-center gap-2.5">
-                  <Clock className="h-4 w-4 shrink-0 text-[#C9A227]" />
-                  <span>{brand.businessHours}</span>
-                </li>
-              )}
+              <li className="flex items-start gap-2.5">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#C9A227]" />
+                <span>{t('Business hours awaiting confirmation')}</span>
+              </li>
               {brand?.googleBusinessProfileUrl && (
                 <li className="pt-1">
                   <a

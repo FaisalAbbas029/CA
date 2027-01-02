@@ -10,7 +10,6 @@ import {
   locations,
   notifications,
   properties,
-  propertyCategories,
   reviews,
   testimonials,
   users,
@@ -22,10 +21,16 @@ import {
   getDemoAgents,
   getDemoCategories,
   getDemoLocations,
+  getDemoProperty,
   isDemoModeEnabled,
 } from '../services/demoCatalog.ts';
 import { notifyBusinessOfInquiry } from '../services/inquiryNotifications.ts';
-import { enrichProperties } from './propertyHelpers.ts';
+import {
+  BUSINESS_EMAIL,
+  KAINAT_WHATSAPP_PHONE,
+} from '../utils/inquiryMessage.ts';
+import { PUBLIC_PROPERTY_CATEGORIES, getPublicPropertyCategory } from '../utils/propertyCategories.ts';
+import { enrichProperties, getActivePublicCategoryRows } from './propertyHelpers.ts';
 
 export const publicRoutes = Router();
 
@@ -42,8 +47,8 @@ async function optionalPublicAuth(
 }
 
 const inquirySchema = z.object({
-  propertyId: z.coerce.number().int().positive().nullable().optional(),
-  agentId: z.coerce.number().int().positive().nullable().optional(),
+  propertyId: z.coerce.number().int().nullable().optional(),
+  agentId: z.coerce.number().int().nullable().optional(),
   inquiryType: z.enum(['property', 'contact', 'agent']).optional().default('property'),
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(180),
@@ -53,6 +58,33 @@ const inquirySchema = z.object({
   website: z.string().trim().max(200).optional().default(''),
 });
 
+function toApprovedAgentProfile(agent: typeof agents.$inferSelect) {
+  const name = agent.displayName.trim().toLocaleUpperCase('en');
+  const details = name === 'MEMONA'
+    ? { displayName: 'MEMONA', designation: 'GESTORA DE OPERAÇÕES', phone: null, whatsapp: null }
+    : name === 'KAINAT'
+      ? {
+          displayName: 'KAINAT',
+          designation: 'ASSISTENTE ADMINISTRATIVA',
+          phone: KAINAT_WHATSAPP_PHONE,
+          whatsapp: KAINAT_WHATSAPP_PHONE,
+        }
+      : null;
+  if (!details) return null;
+
+  return {
+    ...agent,
+    ...details,
+    experienceYears: 0,
+    email: BUSINESS_EMAIL,
+    city: null,
+    bio: null,
+    avatarUrl: null,
+    userId: null,
+    isFeatured: true,
+  };
+}
+
 publicRoutes.get('/categories', async (_req, res) => {
   if (isDemoModeEnabled()) {
     res.json({ categories: getDemoCategories(), demoMode: true });
@@ -60,21 +92,40 @@ publicRoutes.get('/categories', async (_req, res) => {
   }
 
   try {
-    const cats = await db
-      .select()
-      .from(propertyCategories)
-      .where(eq(propertyCategories.isActive, true))
-      .orderBy(asc(propertyCategories.sortOrder), asc(propertyCategories.name));
-
-    const counts = await db
-      .select({ categoryId: properties.categoryId, count: sql<number>`count(*)::int` })
-      .from(properties)
-      .where(inArray(properties.status, ['active', 'approved']))
-      .groupBy(properties.categoryId);
+    const cats = await getActivePublicCategoryRows();
+    const counts = cats.length === 0
+      ? []
+      : await db
+          .select({ categoryId: properties.categoryId, count: sql<number>`count(*)::int` })
+          .from(properties)
+          .where(
+            and(
+              inArray(properties.status, ['active', 'approved']),
+              inArray(properties.categoryId, cats.map((category) => category.id)),
+            ),
+          )
+          .groupBy(properties.categoryId);
 
     const countMap = Object.fromEntries(counts.map((c) => [c.categoryId, c.count]));
+    const categories = PUBLIC_PROPERTY_CATEGORIES.flatMap((canonical, index) => {
+      const matching = cats.filter(
+        (category) => getPublicPropertyCategory(category.slug)?.slug === canonical.slug,
+      );
+      const source = matching.find((category) => category.slug === canonical.slug) ?? matching[0];
+      if (!source) return [];
+      return [{
+        id: source.id,
+        slug: canonical.slug,
+        name: canonical.name,
+        description: canonical.description,
+        iconName: canonical.iconName,
+        sortOrder: index + 1,
+        isActive: true,
+        propertyCount: matching.reduce((total, category) => total + (countMap[category.id] ?? 0), 0),
+      }];
+    });
     res.json({
-      categories: cats.map((c) => ({ ...c, propertyCount: countMap[c.id] ?? 0 })),
+      categories,
     });
   } catch (error) {
     console.error('Failed to load categories:', error);
@@ -90,11 +141,19 @@ publicRoutes.get('/locations', async (_req, res) => {
 
   try {
     const rows = await db.select().from(locations).orderBy(desc(locations.isPopular), asc(locations.city));
-    const counts = await db
-      .select({ locationId: properties.locationId, count: sql<number>`count(*)::int` })
-      .from(properties)
-      .where(inArray(properties.status, ['active', 'approved']))
-      .groupBy(properties.locationId);
+    const categoryRows = await getActivePublicCategoryRows();
+    const counts = categoryRows.length === 0
+      ? []
+      : await db
+          .select({ locationId: properties.locationId, count: sql<number>`count(*)::int` })
+          .from(properties)
+          .where(
+            and(
+              inArray(properties.status, ['active', 'approved']),
+              inArray(properties.categoryId, categoryRows.map((category) => category.id)),
+            ),
+          )
+          .groupBy(properties.locationId);
 
     const countMap = Object.fromEntries(counts.map((c) => [c.locationId, c.count]));
     res.json({
@@ -140,18 +199,30 @@ publicRoutes.get('/agents', async (req, res) => {
       .where(whereClause)
       .orderBy(desc(agents.isFeatured), desc(agents.isVerified), asc(agents.displayName));
 
-    const counts = await db
-      .select({ agentId: properties.agentId, count: sql<number>`count(*)::int` })
-      .from(properties)
-      .where(inArray(properties.status, ['active', 'approved']))
-      .groupBy(properties.agentId);
+    const categoryRows = await getActivePublicCategoryRows();
+    const counts = categoryRows.length === 0
+      ? []
+      : await db
+          .select({ agentId: properties.agentId, count: sql<number>`count(*)::int` })
+          .from(properties)
+          .where(
+            and(
+              inArray(properties.status, ['active', 'approved']),
+              inArray(properties.categoryId, categoryRows.map((category) => category.id)),
+            ),
+          )
+          .groupBy(properties.agentId);
 
     const countMap = Object.fromEntries(
       counts.filter((c) => c.agentId != null).map((c) => [c.agentId!, c.count]),
     );
 
+    const approvedAgents = rows
+      .map(toApprovedAgentProfile)
+      .filter((agent) => agent !== null)
+      .map((agent) => ({ ...agent, listingCount: countMap[agent.id] ?? 0 }));
     res.json({
-      agents: rows.map((a) => ({ ...a, listingCount: countMap[a.id] ?? 0 })),
+      agents: featuredOnly ? approvedAgents : approvedAgents.slice(0, 2),
     });
   } catch (error) {
     console.error('Failed to load agents:', error);
@@ -184,20 +255,31 @@ publicRoutes.get('/agents/:idOrSlug', optionalPublicAuth, async (req: AuthReques
       return;
     }
 
-    const agent = agentRows[0];
-    const [listingRows, reviewRows] = await Promise.all([
-      db
+    const agent = toApprovedAgentProfile(agentRows[0]);
+    if (!agent) {
+      res.status(404).json({ error: 'Agent profile not found.' });
+      return;
+    }
+    const categoryRows = await getActivePublicCategoryRows();
+    const listingRows = categoryRows.length === 0
+      ? []
+      : await db
         .select()
         .from(properties)
-        .where(and(eq(properties.agentId, agent.id), inArray(properties.status, ['active', 'approved'])))
-        .orderBy(desc(properties.isFeatured), desc(properties.createdAt)),
-      db
+        .where(
+          and(
+            eq(properties.agentId, agent.id),
+            inArray(properties.status, ['active', 'approved']),
+            inArray(properties.categoryId, categoryRows.map((category) => category.id)),
+          ),
+        )
+        .orderBy(desc(properties.isFeatured), desc(properties.createdAt));
+    const reviewRows = await db
         .select()
         .from(reviews)
         .where(and(eq(reviews.agentId, agent.id), eq(reviews.status, 'approved')))
         .orderBy(desc(reviews.createdAt))
-        .limit(20),
-    ]);
+        .limit(20);
 
     const enrichedListings = await enrichProperties(listingRows, req.appUser?.id, false);
     res.json({
@@ -312,6 +394,66 @@ const handleInquirySubmit = async (req: AuthRequest, res: import('express').Resp
 
   try {
     const data = parsed.data;
+    if (isDemoModeEnabled()) {
+      const property = data.propertyId == null ? null : getDemoProperty(String(data.propertyId));
+      if (data.propertyId != null && !property) {
+        res.status(404).json({ error: 'Referenced property was not found.' });
+        return;
+      }
+
+      const resolvedAgentId = data.agentId ?? property?.agentId ?? null;
+      const advisor = resolvedAgentId == null ? null : getDemoAgent(String(resolvedAgentId));
+      if (resolvedAgentId != null && !advisor) {
+        res.status(404).json({ error: 'Referenced advisor was not found.' });
+        return;
+      }
+
+      const subject = data.subject || (property
+        ? `Inquiry for ${property.title} (${property.referenceCode})`
+        : 'General Contact');
+      const delivery = await notifyBusinessOfInquiry({
+        inquiryType: data.inquiryType,
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        subject,
+        message: data.message,
+        advisorName: advisor?.displayName ?? null,
+        propertyTitle: property?.title ?? null,
+        propertyReference: property?.referenceCode ?? null,
+        submittedAt: new Date(),
+      });
+      if (!delivery.emailSent) {
+        console.error('Business inquiry email notification failed:', delivery.emailFailureReason);
+        res.status(503).json({
+          error: 'Unable to deliver your inquiry email. Please use WhatsApp to contact our team.',
+          notifications: {
+            email: 'failed',
+            whatsapp: delivery.whatsappStatus,
+            whatsappFallbackUrl: delivery.whatsappFallbackUrl,
+          },
+        });
+        return;
+      }
+
+      res.status(201).json({
+        message: 'Your inquiry has been delivered to our team.',
+        notifications: {
+          email: 'sent',
+          whatsapp: delivery.whatsappStatus,
+          whatsappFallbackUrl: delivery.whatsappFallbackUrl,
+        },
+      });
+      return;
+    }
+
+    if (
+      (data.propertyId != null && data.propertyId <= 0) ||
+      (data.agentId != null && data.agentId <= 0)
+    ) {
+      res.status(400).json({ error: 'Invalid property or advisor reference.' });
+      return;
+    }
     let resolvedAgentId = data.agentId ?? null;
     let notifyEmail: string | null = null;
     let subject = data.subject;

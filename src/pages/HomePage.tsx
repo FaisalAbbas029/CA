@@ -10,12 +10,14 @@ import {
   FileCheck2,
   KeyRound,
   MapPin,
+  MessageCircle,
+  Phone,
   Search,
   ShieldCheck,
   Star,
   Users,
 } from 'lucide-react';
-import { HeroBackgroundSlider, HeroSliderControls } from '../components/HeroBackgroundSlider';
+import { HeroBackgroundSlider } from '../components/HeroBackgroundSlider';
 import { PropertyCardSkeleton, Reveal } from '../components/Motion';
 import { PropertyCard } from '../components/PropertyCard';
 import { SafeImage } from '../components/SafeImage';
@@ -34,7 +36,7 @@ import {
   getNextSlideIndex,
   shouldAutoAdvance,
 } from '../utils/heroSlider';
-import { getInitials } from '../utils/propertyMath';
+import { buildWhatsAppUrl, getInitials } from '../utils/propertyMath';
 import { useSeoMeta } from '../utils/seo';
 
 export function HomePage() {
@@ -43,14 +45,14 @@ export function HomePage() {
   const navigate = useNavigate();
 
   useSeoMeta({
-    title: 'CHAUDHAR AZHAR UNIPESSOAL LDA — Real Estate Marketplace',
+    title: 'CHAUDHARY AZHAR UNIPESSOAL LDA — Real Estate Marketplace',
     description:
-      'Discover residential and commercial real estate sales, rentals, and property management with CHAUDHAR AZHAR UNIPESSOAL LDA in Lisboa, Portugal.',
+      'Discover residential and commercial real estate sales, rentals, and property management with CHAUDHARY AZHAR UNIPESSOAL LDA in Lisboa, Portugal.',
     image: settings?.hero?.heroImageUrl || null,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'RealEstateAgent',
-      name: settings?.brand?.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA',
+      name: settings?.brand?.siteName || 'CHAUDHARY AZHAR UNIPESSOAL LDA',
       address: {
         '@type': 'PostalAddress',
         streetAddress: 'Avenida da Liberdade, Nº 144, 2º Dto',
@@ -66,8 +68,6 @@ export function HomePage() {
     },
   });
 
-  const [listingType, setListingType] = useState<'sale' | 'rent' | 'commercial'>('sale');
-  const [searchLoc, setSearchLoc] = useState('');
   const [searchCat, setSearchCat] = useState('');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
@@ -140,12 +140,11 @@ export function HomePage() {
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
-    params.set('listingType', listingType);
-    if (searchLoc.trim()) params.set('q', searchLoc.trim());
     if (searchCat) params.set('category', searchCat);
     if (minPrice) params.set('minPrice', minPrice);
     if (maxPrice) params.set('maxPrice', maxPrice);
-    navigate(`/properties?${params.toString()}`);
+    const query = params.toString();
+    navigate(query ? `/properties?${query}` : '/properties');
   };
 
   const [slideState, setSlideState] = useState({ active: 0, prev: 0 });
@@ -210,7 +209,7 @@ export function HomePage() {
     return () => window.clearInterval(timer);
   }, [heroSlides.length, pageHidden, reducedMotion, handleNextSlide]);
 
-  const siteName = settings?.brand.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
+  const siteName = settings?.brand.siteName || 'CHAUDHARY AZHAR UNIPESSOAL LDA';
   const heroHeadline = t(settings?.hero.headline || 'Refined real estate representation in Lisbon and beyond.');
   const heroSub = t(
     settings?.hero.subheadline ||
@@ -222,7 +221,7 @@ export function HomePage() {
   return (
     <LocalizedContent>
     <div>
-      {/* Hero Section — Automatic cinematic background image slider with stationary content & search card */}
+      {/* Hero Section — Automatic cinematic background image slider with stationary content */}
       <section
         aria-roledescription="carousel"
         aria-label="Featured luxury properties showcase"
@@ -277,115 +276,85 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Right: Elegant Property Search Card sliding in from right */}
-            <div style={{ animationDelay: '220ms' }} className="anim-slide-left lg:col-span-5 min-w-0">
-              <form
-                onSubmit={handleSearch}
-                className="rounded-lg border border-white/15 bg-[#FFFFFF]/98 p-4 shadow-2xl sm:p-6 lg:p-7"
-              >
-                <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-[#8C6D11]">
-                  {t('Property Search')}
-                </p>
-                <h2 className="mt-1 text-lg sm:text-xl font-extrabold text-[#111111]">
-                  {t('Find your next property')}
-                </h2>
-
-                <div className="mt-4 sm:mt-5 flex items-center gap-1 rounded-md bg-[#F8F8F6] p-1 border border-[#EAEAEA]">
-                  {(['sale', 'rent', 'commercial'] as const).map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => setListingType(tab)}
-                      className={`flex-1 min-w-0 rounded px-1.5 sm:px-3 py-2 text-[11px] sm:text-sm font-semibold cursor-pointer whitespace-nowrap transition-all duration-200 ${
-                        listingType === tab
-                          ? 'bg-[#111111] text-[#E4C76B] shadow-xs'
-                          : 'text-[#777777] hover:text-[#111111]'
-                      }`}
-                    >
-                      {tab === 'sale' ? t('Buy') : tab === 'rent' ? t('Rent') : t('Commercial')}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mt-4 space-y-3">
-                  <div>
-                    <label className="sr-only" htmlFor="hero-location">{t('Location or keyword')}</label>
-                    <div className="relative">
-                      <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A227]" />
-                      <input
-                        id="hero-location"
-                        type="text"
-                        value={searchLoc}
-                        onChange={(e) => setSearchLoc(e.target.value)}
-                        placeholder={t('City, neighborhood, or ref ID')}
-                        className="w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] py-2.5 pl-9 pr-3 text-sm text-[#111111] placeholder:text-[#777777] focus:border-[#C9A227] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="sr-only" htmlFor="hero-category">{t('Property Type')}</label>
-                    <select
-                      id="hero-category"
-                      value={searchCat}
-                      onChange={(e) => setSearchCat(e.target.value)}
-                      className="w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#111111] focus:border-[#C9A227] focus:outline-none"
-                    >
-                      <option value="">{t('All Property Types')}</option>
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.slug}>
-                          {cat.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
-                    <div>
-                      <label className="sr-only" htmlFor="hero-min">{t('Minimum Price')}</label>
-                      <input
-                        id="hero-min"
-                        type="number"
-                        min={0}
-                        value={minPrice}
-                        onChange={(e) => setMinPrice(e.target.value)}
-                        placeholder={t('Min Price')}
-                        className="w-full rounded-md border border-[#EAEAEA] px-3 py-2.5 text-sm text-[#111111] placeholder:text-[#777777] tabular-nums focus:border-[#C9A227] focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="sr-only" htmlFor="hero-max">{t('Maximum Price')}</label>
-                      <input
-                        id="hero-max"
-                        type="number"
-                        min={0}
-                        value={maxPrice}
-                        onChange={(e) => setMaxPrice(e.target.value)}
-                        placeholder={t('Max Price')}
-                        className="w-full rounded-md border border-[#EAEAEA] px-3 py-2.5 text-sm text-[#111111] placeholder:text-[#777777] tabular-nums focus:border-[#C9A227] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="group flex w-full items-center justify-center gap-2 rounded-md bg-[#111111] px-4 py-3 text-sm font-bold text-[#E4C76B] hover:bg-[#252525] cursor-pointer"
-                  >
-                    <Search className="h-4 w-4 text-[#C9A227] transition-transform duration-300 group-hover:scale-110" />
-                    {t('Search Properties')}
-                  </button>
-                </div>
-              </form>
-            </div>
           </div>
         </div>
 
-        <HeroSliderControls
-          slides={heroSlides}
-          activeIndex={activeSlide}
-          isPaused={pageHidden}
-          reducedMotion={reducedMotion}
-        />
+      </section>
+
+      <section
+        aria-label={t('Property Search')}
+        className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8"
+      >
+        <div
+          style={{ animationDelay: '220ms' }}
+          className="anim-slide-left mx-auto w-full min-w-0"
+        >
+          <form
+            onSubmit={handleSearch}
+            className="rounded-lg border border-white/15 bg-[#FFFFFF]/98 p-4 shadow-2xl sm:p-6 lg:p-7"
+          >
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-[#8C6D11]">
+              {t('Property Search')}
+            </p>
+            <h2 className="mt-1 text-lg sm:text-xl font-extrabold text-[#111111]">
+              {t('Find your next property')}
+            </h2>
+
+            <div className="mt-4 sm:mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 xl:grid-cols-[minmax(220px,1fr)_minmax(300px,1.35fr)_minmax(160px,0.6fr)] xl:items-center">
+              <div className="min-w-0 sm:col-span-1 lg:col-span-5 xl:col-span-1">
+                <label className="sr-only" htmlFor="hero-category">{t('Property Type')}</label>
+                <select
+                  id="hero-category"
+                  value={searchCat}
+                  onChange={(e) => setSearchCat(e.target.value)}
+                  className="w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#111111] focus:border-[#C9A227] focus:outline-none"
+                >
+                  <option value="">{t('All Property Types')}</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.slug}>
+                      {t(cat.name)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:col-span-1 lg:col-span-4 xl:col-span-1">
+                <div>
+                  <label className="sr-only" htmlFor="hero-min">{t('Minimum Price')}</label>
+                  <input
+                    id="hero-min"
+                    type="number"
+                    min={0}
+                    value={minPrice}
+                    onChange={(e) => setMinPrice(e.target.value)}
+                    placeholder={t('Min Price')}
+                    className="w-full rounded-md border border-[#EAEAEA] px-3 py-2.5 text-sm text-[#111111] placeholder:text-[#777777] tabular-nums focus:border-[#C9A227] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="sr-only" htmlFor="hero-max">{t('Maximum Price')}</label>
+                  <input
+                    id="hero-max"
+                    type="number"
+                    min={0}
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(e.target.value)}
+                    placeholder={t('Max Price')}
+                    className="w-full rounded-md border border-[#EAEAEA] px-3 py-2.5 text-sm text-[#111111] placeholder:text-[#777777] tabular-nums focus:border-[#C9A227] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="group flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#111111] px-4 py-3 text-sm font-bold text-[#E4C76B] hover:bg-[#252525] cursor-pointer sm:col-span-2 lg:col-span-3 xl:col-span-1"
+              >
+                <Search className="h-4 w-4 text-[#C9A227] transition-transform duration-300 group-hover:scale-110" />
+                {t('Search Properties')}
+              </button>
+            </div>
+          </form>
+        </div>
       </section>
 
       {error && (
@@ -451,7 +420,7 @@ export function HomePage() {
                   {t('Property Categories')}
                 </h2>
                 <p className="mt-1.5 text-sm text-[#777777]">
-                  {t('Browse inventory organized across residential, land, and commercial sectors.')}
+                  {t('Browse properties across our three selected categories.')}
                 </p>
               </div>
               <Link
@@ -472,11 +441,13 @@ export function HomePage() {
                 >
                   <div>
                     <h3 className="text-base font-bold text-[#111111] group-hover:text-[#8C6D11] transition-colors">
-                      {cat.name}
+                      {t(cat.name)}
                     </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[#777777] max-w-[260px]">
-                      {cat.description}
-                    </p>
+                    {cat.description && (
+                      <p className="mt-1 text-xs leading-relaxed text-[#777777] max-w-[260px]">
+                        {t(cat.description)}
+                      </p>
+                    )}
                   </div>
                   <span className="ml-3 shrink-0 font-mono text-xs font-semibold text-[#8C6D11] tabular-nums">
                     {cat.propertyCount ?? 0}
@@ -629,20 +600,20 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 6. Featured Advisors (Demonstration Profiles) */}
+      {/* 6. Team */}
       {agents.length > 0 && (
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#8C6D11]">
-                Sample Profiles · Editable in Admin
+                {t('Our Team')}
               </p>
               <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
-                {t('Property Advisors')}
+                {t('Our Team')}
               </h2>
               <p className="mt-1.5 text-sm text-[#777777]">
-                Demonstration advisor directory ready to be populated with verified team profiles.
+                {t('Meet our professional team.')}
               </p>
             </div>
             <Link
@@ -654,42 +625,55 @@ export function HomePage() {
           </div>
         </Reveal>
 
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {agents.map((ag, idx) => (
-            <Reveal key={ag.id} delayMs={idx * 75}>
-              <Link
-                to={`/agents/${ag.slug}`}
-                className="group flex h-full flex-col rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-6 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#C9A227]/45 hover:shadow-lg"
-              >
-                <div className="flex items-center gap-4">
-                  {ag.avatarUrl ? (
-                    <SafeImage
-                      src={ag.avatarUrl}
-                      alt={ag.displayName}
-                      className="h-16 w-16 shrink-0 rounded-md object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-[#111111] text-lg font-bold text-[#E4C76B]">
-                      {getInitials(ag.displayName)}
+        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+          {agents.map((ag, idx) => {
+            const whatsappUrl = buildWhatsAppUrl(
+              ag.whatsapp || ag.phone,
+              `Hello ${ag.displayName}, I would like to contact you.`,
+            );
+            return (
+              <Reveal key={ag.id} delayMs={idx * 75}>
+                <article className="flex h-full flex-col rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-6 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#C9A227]/45 hover:shadow-lg">
+                  <Link to={`/agents/${ag.slug}`} className="group flex items-center gap-4">
+                    {ag.avatarUrl ? (
+                      <SafeImage
+                        src={ag.avatarUrl}
+                        alt={ag.displayName}
+                        className="h-16 w-16 shrink-0 rounded-md object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-[#111111] text-lg font-bold text-[#E4C76B]">
+                        {getInitials(ag.displayName)}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="truncate text-base font-bold text-[#111111] group-hover:text-[#8C6D11]">
+                          {ag.displayName}
+                        </h3>
+                        {ag.isVerified && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#219653]" />}
+                      </div>
+                      <p className="text-xs text-[#777777]">{t(ag.designation)}</p>
+                    </div>
+                  </Link>
+                  {(ag.phone || whatsappUrl) && (
+                    <div className="mt-5 flex flex-wrap gap-3 border-t border-[#EAEAEA] pt-4 text-xs">
+                      {ag.phone && (
+                        <a href={`tel:${ag.phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-1.5 hover:text-[#8C6D11]">
+                          <Phone className="h-3.5 w-3.5" /> {ag.phone}
+                        </a>
+                      )}
+                      {whatsappUrl && (
+                        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[#1B7E45] hover:underline">
+                          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> WhatsApp
+                        </a>
+                      )}
                     </div>
                   )}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="text-base font-bold text-[#111111] group-hover:text-[#8C6D11] truncate">
-                        {ag.displayName}
-                      </h3>
-                      {ag.isVerified && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#219653]" />}
-                    </div>
-                    <p className="text-xs text-[#777777] truncate">{ag.designation}</p>
-                    <p className="mt-1 text-xs text-[#111111] tabular-nums">
-                      {ag.city} · {ag.listingCount ?? 0} sample listings
-                    </p>
-                  </div>
-                </div>
-                <p className="mt-4 text-sm leading-relaxed text-[#777777] line-clamp-2">{ag.bio}</p>
-              </Link>
-            </Reveal>
-          ))}
+                </article>
+              </Reveal>
+            );
+          })}
         </div>
       </section>
       )}
@@ -712,7 +696,7 @@ export function HomePage() {
               {
                 icon: Users,
                 step: '02. Compare & Inquire',
-                desc: 'Shortlist favorites, compare specifications side by side, estimate installments, and submit inquiries.',
+                desc: 'Shortlist favorites, compare property details, and submit inquiries.',
               },
               {
                 icon: KeyRound,

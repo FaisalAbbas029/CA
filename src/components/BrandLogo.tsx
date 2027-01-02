@@ -15,7 +15,7 @@ export function BrandLogo({
 }: BrandLogoProps) {
   const { settings } = useAuth();
   const logoSrc = settings?.brand.logoUrl || '/assets/ca-logo-monogram.png';
-  const siteName = settings?.brand.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
+  const siteName = settings?.brand.siteName || 'CHAUDHARY AZHAR UNIPESSOAL LDA';
 
   const imgHeight =
     size === 'sm' ? 'h-8 sm:h-9' : size === 'lg' ? 'h-12 sm:h-14' : 'h-10 sm:h-11';
@@ -24,7 +24,7 @@ export function BrandLogo({
     <span className="inline-flex items-center gap-2.5 shrink-0 max-w-full">
       <img
         src={logoSrc}
-        alt="CA Monogram — CHAUDHAR AZHAR UNIPESSOAL LDA"
+        alt="CA Monogram — CHAUDHARY AZHAR UNIPESSOAL LDA"
         className={`${imgHeight} w-auto max-w-[116px] shrink-0 object-contain select-none ${
           tone === 'light'
             ? 'drop-shadow-[0_1px_1px_rgba(17,17,17,0.24)]'

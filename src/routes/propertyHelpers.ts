@@ -13,6 +13,7 @@ import {
   propertyImages,
 } from '../db/schema.ts';
 import { isSafeHttpUrl } from '../utils/propertyMath.ts';
+import { getPublicPropertyCategory } from '../utils/propertyCategories.ts';
 
 export const propertyImageSchema = z.object({
   url: z
@@ -57,6 +58,14 @@ export const createPropertySchema = z.object({
   amenityIds: z.array(z.coerce.number().int().positive()).max(40).optional().default([]),
   images: z.array(propertyImageSchema).max(20).optional().default([]),
 });
+
+export async function getActivePublicCategoryRows() {
+  const rows = await db
+    .select()
+    .from(propertyCategories)
+    .where(eq(propertyCategories.isActive, true));
+  return rows.filter((category) => getPublicPropertyCategory(category.slug) !== null);
+}
 
 export async function enrichProperties(
   rawProps: Array<typeof properties.$inferSelect>,
@@ -150,8 +159,8 @@ export async function enrichProperties(
 
     return {
       ...p,
-      categoryName: cat?.name ?? 'Property',
-      categorySlug: cat?.slug ?? '',
+      categoryName: getPublicPropertyCategory(cat?.slug ?? '')?.name ?? cat?.name ?? 'Property',
+      categorySlug: getPublicPropertyCategory(cat?.slug ?? '')?.slug ?? cat?.slug ?? '',
       locationCity: loc?.city ?? '',
       locationNeighborhood: loc?.neighborhood ?? '',
       locationState: loc?.stateProvince ?? '',

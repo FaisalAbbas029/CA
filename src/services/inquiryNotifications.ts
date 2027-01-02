@@ -91,8 +91,8 @@ async function sendWhatsAppNotification(
       return 'failed';
     }
     return 'accepted';
-  } catch (error) {
-    console.error('WhatsApp Cloud API request failed:', error);
+  } catch {
+    console.error('WhatsApp Cloud API request failed.');
     return 'failed';
   }
 }
@@ -103,7 +103,7 @@ export async function notifyBusinessOfInquiry(
 ): Promise<InquiryNotificationResult> {
   const text = buildInquiryNotificationText(payload);
   const safeSubject = (payload.subject || 'New Inquiry').replace(/[\r\n]+/g, ' ');
-  const subject = `[CHAUDHAR AZHAR UNIPESSOAL LDA] ${safeSubject}`;
+  const subject = `[CHAUDHARY AZHAR UNIPESSOAL LDA] ${safeSubject}`;
   const businessEmailTask = sendEmail({ to: BUSINESS_EMAIL, subject, text });
   const additionalEmailTask =
     payload.additionalRecipient &&

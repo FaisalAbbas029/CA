@@ -4,7 +4,7 @@ import { ArrowLeftRight, Bath, BedDouble, Heart, MapPin, Maximize2, ShieldCheck 
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../context/LocaleContext';
 import type { PropertySummary } from '../types';
-import { formatArea, formatCurrency, statusLabel } from '../utils/propertyMath';
+import { formatArea, statusLabel } from '../utils/propertyMath';
 import { SafeImage } from './SafeImage';
 
 interface PropertyCardProps {
@@ -91,10 +91,7 @@ export function PropertyCard({ property, view = 'grid', onStatusChange }: Proper
                 </Link>
               </div>
               <p className="text-lg sm:text-xl font-extrabold text-[#111111] tabular-nums whitespace-nowrap shrink-0">
-                {property.isDemo ? t('Coming soon') : formatCurrency(property.price, property.currency)}
-                {!property.isDemo && property.listingType === 'rent' && (
-                  <span className="text-xs font-medium text-[#777777]">/mo</span>
-                )}
+                {t('Coming Soon')}
               </p>
             </div>
 
@@ -254,10 +251,7 @@ export function PropertyCard({ property, view = 'grid', onStatusChange }: Proper
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#EAEAEA] pt-4">
           <p className="text-base sm:text-lg font-extrabold text-[#111111] tabular-nums">
-            {property.isDemo ? t('Coming soon') : formatCurrency(property.price, property.currency)}
-            {!property.isDemo && property.listingType === 'rent' && (
-              <span className="text-xs font-medium text-[#777777]">/mo</span>
-            )}
+            {t('Coming Soon')}
           </p>
           <Link
             to={`/properties/${property.slug}`}

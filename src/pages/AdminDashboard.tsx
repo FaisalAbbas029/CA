@@ -314,7 +314,7 @@ export function AdminDashboard() {
   const [seoForm, setSeoForm] = useState({ metaTitle: '', metaDescription: '' });
 
   const isAdmin = Boolean(user && ['super_admin', 'admin'].includes(user.role));
-  const siteName = settings?.brand.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
+  const siteName = settings?.brand.siteName || 'CHAUDHARY AZHAR UNIPESSOAL LDA';
 
   useEffect(() => {
     if (authLoading) return;

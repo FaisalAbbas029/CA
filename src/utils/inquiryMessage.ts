@@ -1,6 +1,8 @@
 export const BUSINESS_EMAIL = 'chaudharyazharlda@gmail.com';
 export const BUSINESS_WHATSAPP_PHONE = '+351 920 609 986';
 export const BUSINESS_WHATSAPP_URL = `https://wa.me/${BUSINESS_WHATSAPP_PHONE.replace(/\D/g, '')}`;
+export const KAINAT_WHATSAPP_PHONE = '+351 920 521 314';
+export const KAINAT_WHATSAPP_URL = `https://wa.me/${KAINAT_WHATSAPP_PHONE.replace(/\D/g, '')}`;
 
 export interface InquiryMessageDetails {
   inquiryType: 'property' | 'contact' | 'agent';

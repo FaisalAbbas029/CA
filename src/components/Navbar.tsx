@@ -63,9 +63,6 @@ export function Navbar() {
   const navItems = [
     { label: t('Home'), to: '/' },
     { label: t('About Us'), to: '/about' },
-    { label: t('Properties'), to: '/properties' },
-    { label: t('Buy'), to: '/properties?listingType=sale' },
-    { label: t('Rent'), to: '/properties?listingType=rent' },
     { label: t('Services'), to: '/services' },
     { label: t('Agents'), to: '/agents' },
     { label: t('Contact Us'), to: '/contact' },
@@ -92,7 +89,7 @@ export function Navbar() {
         <Link
           to="/"
           className="group whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] rounded transition-transform duration-300 hover:scale-[1.02]"
-          aria-label="CHAUDHAR AZHAR UNIPESSOAL LDA — Home"
+          aria-label="CHAUDHARY AZHAR UNIPESSOAL LDA — Home"
         >
           <span className="hidden 2xl:inline-flex">
             <BrandLogo tone="dark" size="sm" showWordmark />
@@ -239,7 +236,7 @@ export function Navbar() {
           <div className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto px-4 py-4">
             <div className="mb-3 pb-3 border-b border-white/10">
               <span className="text-[11px] font-bold tracking-[0.06em] [word-spacing:0.14em] text-[#E4C76B]">
-                CHAUDHAR AZHAR UNIPESSOAL LDA
+                CHAUDHARY AZHAR UNIPESSOAL LDA
               </span>
             </div>
             <nav className="flex flex-col gap-1"             aria-label={t('Mobile navigation')}>

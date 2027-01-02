@@ -8,12 +8,12 @@ import { useSeoMeta } from '../utils/seo';
 export function ServicesPage() {
   const { settings } = useAuth();
   const { t } = useTranslation();
-  const siteName = settings?.brand.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
+  const siteName = settings?.brand.siteName || 'CHAUDHARY AZHAR UNIPESSOAL LDA';
 
   useSeoMeta({
     title: 'Real Estate Services',
     description:
-      'Explore purchase, sale, leasing, rental, property management, and accommodation services by CHAUDHAR AZHAR UNIPESSOAL LDA.',
+      'Explore purchase, sale, leasing, rental, property management, and accommodation services by CHAUDHARY AZHAR UNIPESSOAL LDA.',
   });
 
   const services = [

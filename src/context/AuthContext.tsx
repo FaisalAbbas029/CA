@@ -27,7 +27,7 @@ interface AuthContextValue {
 
 const DEFAULT_SETTINGS: PublicWebsiteSettings = {
   brand: {
-    siteName: 'CHAUDHAR AZHAR UNIPESSOAL LDA',
+    siteName: 'CHAUDHARY AZHAR UNIPESSOAL LDA',
     logoUrl: '/assets/ca-logo-monogram.png',
     tagline: 'Residential and commercial real estate sales, rentals, and property management.',
     contactEmail: 'chaudharyazharlda@gmail.com',
@@ -50,7 +50,7 @@ const DEFAULT_SETTINGS: PublicWebsiteSettings = {
   },
   about: {
     intro:
-      'CHAUDHAR AZHAR UNIPESSOAL LDA operates across real estate purchase and sale, leasing and rental, property management, and accommodation services. Registered office details are sourced from public corporate registry records; additional profile details remain configurable in the Admin Panel.',
+      'CHAUDHARY AZHAR UNIPESSOAL LDA operates across real estate purchase and sale, leasing and rental, property management, and accommodation services. Registered office details are sourced from public corporate registry records; additional profile details remain configurable in the Admin Panel.',
     mission:
       'Deliver clear, dependable real estate representation grounded in verified property documentation and responsive client communication.',
     vision:
@@ -78,14 +78,19 @@ const DEFAULT_SETTINGS: PublicWebsiteSettings = {
       },
     ],
     notice:
-      'Transparency notice: Sample property listings, demonstration advisor profiles, and sample testimonials shown in this marketplace are demonstration data and do not represent confirmed company inventory or personnel until replaced by an administrator.',
+      'Transparency notice: Demonstration property listings and testimonials are fictional and do not represent verified company inventory. Team profiles use client-provided information.',
   },
   seo: {
-    metaTitle: 'CHAUDHAR AZHAR UNIPESSOAL LDA — Real Estate Marketplace',
+    metaTitle: 'CHAUDHARY AZHAR UNIPESSOAL LDA — Real Estate Marketplace',
     metaDescription:
-      'CHAUDHAR AZHAR UNIPESSOAL LDA — residential and commercial real estate sales, rentals, and property management platform.',
+      'CHAUDHARY AZHAR UNIPESSOAL LDA — residential and commercial real estate sales, rentals, and property management platform.',
   },
 };
+
+function correctCompanySpelling(value: unknown, fallback: string): string {
+  const text = typeof value === 'string' && value ? value : fallback;
+  return text.replace(/CHAUDHAR(?= AZHAR)/g, 'CHAUDHARY');
+}
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -146,10 +151,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await res.json();
       if (data?.settings) {
         const merged: PublicWebsiteSettings = {
-          brand: { ...DEFAULT_SETTINGS.brand, ...(data.settings.brand || {}) },
+          brand: {
+            ...DEFAULT_SETTINGS.brand,
+            ...(data.settings.brand || {}),
+            siteName: correctCompanySpelling(
+              data.settings.brand?.siteName,
+              DEFAULT_SETTINGS.brand.siteName,
+            ),
+          },
           hero: { ...DEFAULT_SETTINGS.hero, ...(data.settings.hero || {}) },
-          about: { ...DEFAULT_SETTINGS.about, ...(data.settings.about || {}) },
-          seo: { ...DEFAULT_SETTINGS.seo, ...(data.settings.seo || {}) },
+          about: {
+            ...DEFAULT_SETTINGS.about,
+            ...(data.settings.about || {}),
+            intro: correctCompanySpelling(
+              data.settings.about?.intro,
+              DEFAULT_SETTINGS.about.intro,
+            ),
+          },
+          seo: {
+            ...DEFAULT_SETTINGS.seo,
+            ...(data.settings.seo || {}),
+            metaTitle: correctCompanySpelling(
+              data.settings.seo?.metaTitle,
+              DEFAULT_SETTINGS.seo.metaTitle,
+            ),
+            metaDescription: correctCompanySpelling(
+              data.settings.seo?.metaDescription,
+              DEFAULT_SETTINGS.seo.metaDescription,
+            ),
+          },
         };
         setSettings(merged);
         if (merged.seo.metaTitle) {

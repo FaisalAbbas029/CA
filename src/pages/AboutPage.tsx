@@ -10,7 +10,10 @@ export function AboutPage() {
   const { t } = useTranslation();
   const about = settings?.about;
   const brand = settings?.brand;
-  const siteName = brand?.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
+  const siteName = brand?.siteName || 'CHAUDHARY AZHAR UNIPESSOAL LDA';
+  const aboutNotice = about?.notice?.includes('demonstration advisor profiles')
+    ? null
+    : about?.notice;
 
   useSeoMeta({
     title: 'About Us',
@@ -34,6 +37,9 @@ export function AboutPage() {
           <p className="mt-4 text-base leading-relaxed text-[#111111]/85">
             {t(about?.intro || 'Residential and commercial real estate sales, rentals, and property management.')}
           </p>
+          <p className="mt-3 text-sm leading-relaxed text-[#777777]">
+            {t('Chaudhary Azhar Real Estate was officially registered in 2023 and is committed to providing professional real estate services with a customer-focused approach.')}
+          </p>
 
         {/* Verified Public Registry Card */}
         <div className="mt-6 rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-5 flex flex-wrap items-start justify-between gap-4">
@@ -44,6 +50,13 @@ export function AboutPage() {
               <p className="mt-0.5 text-[#777777]">
                 {brand?.officeAddress || 'Avenida da Liberdade, Nº 144, 2º Dto, 1250-146 Lisboa, Portugal'}
               </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3 text-sm text-[#111111]">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#C9A227]" />
+            <div>
+              <p className="font-bold">{t('Company License Number')}</p>
+              <p className="mt-0.5 text-[#777777]">{t('Pending client information')}</p>
             </div>
           </div>
           {brand?.googleBusinessProfileUrl && (
@@ -58,9 +71,9 @@ export function AboutPage() {
           )}
         </div>
 
-        {about?.notice && (
+        {aboutNotice && (
           <p className="mt-4 rounded-md border border-[#EAEAEA] bg-[#FFFFFF] p-4 text-xs leading-relaxed text-[#777777]">
-            {t(about.notice)}
+            {t(aboutNotice)}
           </p>
         )}
         </section>

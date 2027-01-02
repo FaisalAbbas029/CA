@@ -22,8 +22,8 @@ import type {
   PropertySummary,
   SavedSearchItem,
 } from '../types';
-import { formatArea, formatCurrency, statusLabel } from '../utils/propertyMath';
-import { LocalizedContent } from '../context/LocaleContext';
+import { formatArea, statusLabel } from '../utils/propertyMath';
+import { LocalizedContent, useTranslation } from '../context/LocaleContext';
 
 type TabKey =
   | 'overview'
@@ -37,6 +37,7 @@ type TabKey =
 
 export function CustomerDashboard() {
   const { user, loading: authLoading, signOut, refreshUser, notify } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const [tab, setTab] = useState<TabKey>('overview');
@@ -362,7 +363,7 @@ export function CustomerDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EAEAEA] tabular-nums">
-                    <tr><td className="py-2.5 text-[#777777]">Price</td>{compareList.map((p) => <td key={p.id} className="px-3 font-bold text-[#111111]">{formatCurrency(p.price, p.currency)}</td>)}</tr>
+                    <tr><td className="py-2.5 text-[#777777]">{t('Price')}</td>{compareList.map((p) => <td key={p.id} className="px-3 font-bold text-[#111111]">{t('Coming Soon')}</td>)}</tr>
                     <tr><td className="py-2.5 text-[#777777]">Location</td>{compareList.map((p) => <td key={p.id} className="px-3">{p.locationCity}</td>)}</tr>
                     <tr><td className="py-2.5 text-[#777777]">Area</td>{compareList.map((p) => <td key={p.id} className="px-3">{formatArea(p.area, p.areaUnit)}</td>)}</tr>
                     <tr><td className="py-2.5 text-[#777777]">Bedrooms</td>{compareList.map((p) => <td key={p.id} className="px-3">{p.bedrooms}</td>)}</tr>

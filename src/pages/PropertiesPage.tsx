@@ -69,8 +69,8 @@ export function PropertiesPage() {
   useSeoMeta({
     title: pageHeading,
     description: demoMode
-      ? `Browse ${total} fictional sample properties in the CHAUDHAR AZHAR UNIPESSOAL LDA demonstration catalog.`
-      : `Browse ${total} ${listingType ? listingType : 'residential and commercial'} property listings with CHAUDHAR AZHAR UNIPESSOAL LDA.`,
+      ? `Browse ${total} fictional sample properties in the CHAUDHARY AZHAR UNIPESSOAL LDA demonstration catalog.`
+      : `Browse ${total} ${listingType ? listingType : 'residential and commercial'} property listings with CHAUDHARY AZHAR UNIPESSOAL LDA.`,
   });
 
   const locationSuggestions = useMemo(() => {
@@ -309,7 +309,7 @@ export function PropertiesPage() {
           <option value="">{t('All Categories')}</option>
           {categories.map((c) => (
             <option key={c.id} value={c.slug}>
-              {c.name}
+              {t(c.name)}
             </option>
           ))}
         </select>

@@ -8,6 +8,8 @@ import { optionalAuthFetch } from '../lib/firebase';
 import {
   BUSINESS_EMAIL,
   BUSINESS_WHATSAPP_PHONE,
+  KAINAT_WHATSAPP_PHONE,
+  KAINAT_WHATSAPP_URL,
   buildInquiryMessageText,
 } from '../utils/inquiryMessage';
 import { buildWhatsAppUrl } from '../utils/propertyMath';
@@ -17,9 +19,9 @@ export function ContactPage() {
   const { settings, user, notify } = useAuth();
   const { t } = useTranslation();
   const brand = settings?.brand;
-  const siteName = brand?.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
-  const contactPhone = brand?.contactPhone || BUSINESS_WHATSAPP_PHONE;
-  const contactEmail = brand?.contactEmail || BUSINESS_EMAIL;
+  const siteName = brand?.siteName || 'CHAUDHARY AZHAR UNIPESSOAL LDA';
+  const contactPhone = BUSINESS_WHATSAPP_PHONE;
+  const contactEmail = BUSINESS_EMAIL;
   const whatsappUrl = `https://wa.me/${contactPhone.replace(/\D/g, '')}`;
 
   useSeoMeta({
@@ -73,8 +75,8 @@ export function ContactPage() {
         setWhatsappFallbackUrl(buildManualWhatsAppFallback());
       }
       if (!res.ok) {
-        if (data.inquiryId) {
-          setDeliveryError(data.error || 'Your inquiry was saved, but email delivery to our team failed. Please contact us directly or try again later.');
+        if (typeof serverFallback === 'string' || res.status >= 500) {
+          setDeliveryError(data.error || 'Unable to deliver your inquiry email. Please use WhatsApp to contact our team.');
         }
         notify(t(data.error || 'Please check your message fields.'), 'error');
         return;
@@ -279,9 +281,23 @@ export function ContactPage() {
             </div>
             <div className="flex items-center gap-3 text-sm text-[#111111]">
               <Clock className="h-5 w-5 shrink-0 text-[#C9A227]" />
-              <span>
-                {brand?.businessHours || <span className="text-[#777777] italic">{t('Business hours awaiting confirmation')}</span>}
-              </span>
+              <span className="text-[#777777] italic">{t('Business hours awaiting confirmation')}</span>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-[#111111]">
+              <Phone className="h-5 w-5 shrink-0 text-[#C9A227]" />
+              <a href={`tel:${KAINAT_WHATSAPP_PHONE.replace(/[^\d+]/g, '')}`} className="break-words hover:text-[#8C6D11] hover:underline">
+                {t('Kainat')}: {KAINAT_WHATSAPP_PHONE}
+              </a>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-[#111111]">
+              <MessageCircle className="h-5 w-5 shrink-0 text-[#25D366]" aria-hidden="true" />
+              <a href={KAINAT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="break-words hover:text-[#1B7E45] hover:underline">
+                WhatsApp: {t('Kainat')}
+              </a>
+            </div>
+            <div className="flex items-start gap-3 text-sm text-[#111111]">
+              <ExternalLink className="mt-0.5 h-5 w-5 shrink-0 text-[#C9A227]" />
+              <span className="text-[#777777] italic">{t('Company license number awaiting client information')}</span>
             </div>
             {brand?.websiteUrl && (
               <div className="flex items-center gap-3 text-sm text-[#111111]">

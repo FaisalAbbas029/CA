@@ -148,7 +148,7 @@ export function AdminMfaGate({ email, mode, onVerified, onSignOut }: AdminMfaGat
 
   const downloadRecoveryCodes = () => {
     const contents = [
-      t('CHAUDHAR AZHAR UNIPESSOAL LDA — Administrator recovery codes'),
+      t('CHAUDHARY AZHAR UNIPESSOAL LDA — Administrator recovery codes'),
       `${t('Account')}: ${email}`,
       t('Each code can be used once to replace a lost authenticator.'),
       t('Store this file securely. These codes will not be shown again.'),

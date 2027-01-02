@@ -46,11 +46,18 @@ test('demo catalog metadata counts match the sample inventory', () => {
   assert.deepEqual(
     agents.map((agent) => [agent.displayName, agent.designation]),
     [
-      ['MEMONA', 'GESTORA DE OPERACOES'],
+      ['MEMONA', 'GESTORA DE OPERAÇÕES'],
       ['KAINAT', 'ASSISTENTE ADMINISTRATIVA'],
     ],
   );
-  assert.equal(getDemoAgent('memona')?.phone, '+351 920 521 314');
+  assert.equal(getDemoAgent('memona')?.phone, null);
+  assert.equal(getDemoAgent('memona')?.whatsapp, null);
+  assert.equal(getDemoAgent('kainat')?.whatsapp, '+351 920 521 314');
+  assert.deepEqual(categories.map((category) => category.name), [
+    'Villa',
+    'Apartment',
+    'Commercial Property',
+  ]);
   assert.ok(locations.some((location) => location.isPopular && location.propertyCount));
 });
 
@@ -65,6 +72,7 @@ test('demo listing filters combine location, type, price, rooms, and category', 
 
   assert.equal(result.total, 1);
   assert.equal(result.properties[0]?.slug, 'cascais-coastal-villa');
+  assert.equal(result.properties[0]?.categorySlug, 'villa');
   assert.equal(result.demoMode, true);
 });
 

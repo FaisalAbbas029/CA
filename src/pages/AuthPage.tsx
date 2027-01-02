@@ -27,7 +27,7 @@ export function AuthPage() {
     rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/dashboard';
   const isRegister = location.pathname === '/register';
   const isAdminRedirect = safeRedirect.startsWith('/admin');
-  const siteName = settings?.brand.siteName || 'CHAUDHAR AZHAR UNIPESSOAL LDA';
+  const siteName = settings?.brand.siteName || 'CHAUDHARY AZHAR UNIPESSOAL LDA';
   const officeAddress =
     settings?.brand.officeAddress || 'Avenida da Liberdade, Nº 144, 2º Dto, 1250-146 Lisboa, Portugal';
 

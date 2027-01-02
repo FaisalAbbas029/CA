@@ -24,7 +24,6 @@ import {
 } from 'lucide-react';
 import { LocationMap } from '../components/LocationMap';
 import { Reveal } from '../components/Motion';
-import { MortgageCalculator } from '../components/MortgageCalculator';
 import { PropertyCard } from '../components/PropertyCard';
 import { SafeImage } from '../components/SafeImage';
 import { useAuth } from '../context/AuthContext';
@@ -35,7 +34,6 @@ import type { PropertySummary, ReviewItem } from '../types';
 import {
   buildWhatsAppUrl,
   formatArea,
-  formatCurrency,
   getInitials,
   statusLabel,
 } from '../utils/propertyMath';
@@ -75,7 +73,7 @@ export function PropertyDetailPage() {
   useSeoMeta({
     title: property ? t(property.title) : t('Property Listing'),
     description: property
-      ? `${t(property.title)} — ${property.isDemo ? t('Coming soon') : formatCurrency(property.price, property.currency)} · ${property.bedrooms} bed, ${property.bathrooms} bath · ${property.locationCity || property.address}`
+      ? `${t(property.title)} — ${t('Coming Soon')} · ${property.bedrooms} bed, ${property.bathrooms} bath · ${property.locationCity || property.address}`
       : 'View full property specifications, photography, amenities, and inquiry options.',
     image: property?.coverImage || property?.images?.[0]?.url || null,
     jsonLd: property
@@ -86,12 +84,6 @@ export function PropertyDetailPage() {
           description: t(property.description || '').slice(0, 300),
           url: typeof window !== 'undefined' ? window.location.href : undefined,
           image: property.coverImage || property.images?.[0]?.url || undefined,
-          offers: {
-            '@type': 'Offer',
-            price: Number(property.price),
-            priceCurrency: property.currency || 'USD',
-            availability: property.status === 'active' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          },
           numberOfBedrooms: property.bedrooms,
           numberOfBathroomsTotal: property.bathrooms,
           floorSize: {
@@ -220,10 +212,6 @@ export function PropertyDetailPage() {
   const handleInquiry = async (e: FormEvent) => {
     e.preventDefault();
     if (inquiryInFlight.current) return;
-    if (property.isDemo) {
-      notify('Inquiries are disabled for demonstration listings.', 'info');
-      return;
-    }
     inquiryInFlight.current = true;
     setWhatsappFallbackUrl(null);
     setSubmitting(true);
@@ -251,8 +239,8 @@ export function PropertyDetailPage() {
         setWhatsappFallbackUrl(buildManualWhatsAppFallback());
       }
       if (!res.ok) {
-        if (data.inquiryId) {
-          setInquiryDeliveryError(data.error || 'Your inquiry was saved, but email delivery to our team failed. Please contact us directly or try again later.');
+        if (typeof serverFallback === 'string' || res.status >= 500) {
+          setInquiryDeliveryError(data.error || 'Unable to deliver your inquiry email. Please use WhatsApp to contact our team.');
         }
         notify(t(data.error || 'Please check your inquiry form details.'), 'error');
         return;
@@ -328,8 +316,8 @@ export function PropertyDetailPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {property.isDemo && (
         <div className="mb-5 rounded-md border border-[#C9A227]/40 bg-[#F8F8F6] px-4 py-3 text-sm text-[#111111]" role="note">
-          <span className="font-bold text-[#8C6D11]">Demonstration listing.</span>{' '}
-          This fictional property is not verified or available inventory. Inquiries, reviews, favorites, and comparisons are disabled.
+          <span className="font-bold text-[#8C6D11]">{t('Demonstration listing.')}</span>{' '}
+          {t('This fictional property is demonstration-only and is not verified or available inventory. You can submit an inquiry to the company. Reviews, favorites, and comparisons are unavailable.')}
         </div>
       )}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -406,10 +394,7 @@ export function PropertyDetailPage() {
 
         <div className="md:text-right">
           <p className="text-3xl font-extrabold text-[#111111] tabular-nums">
-            {property.isDemo ? t('Coming soon') : formatCurrency(property.price, property.currency)}
-            {!property.isDemo && property.listingType === 'rent' && (
-              <span className="text-sm font-medium text-[#777777]"> / month</span>
-            )}
+            {t('Coming Soon')}
           </p>
           <p className="mt-1 text-xs text-[#777777] tabular-nums">
             {formatArea(property.area, property.areaUnit)} · Status: {statusLabel(property.status)}
@@ -563,13 +548,6 @@ export function PropertyDetailPage() {
             </section>
           </Reveal>
 
-          {/* Mortgage Calculator */}
-          {!property.isDemo && property.listingType !== 'rent' && (
-            <Reveal>
-              <MortgageCalculator initialPrice={Number(property.price)} currency={property.currency} />
-            </Reveal>
-          )}
-
           {/* Reviews */}
           <section className="rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-6">
             <h2 className="text-lg font-bold text-[#111111]">{t('Property Reviews')} ({reviews.length})</h2>
@@ -649,7 +627,7 @@ export function PropertyDetailPage() {
                   <p className="text-sm font-bold text-[#111111] truncate">
                     {property.isDemo
                       ? 'Demonstration listing'
-                      : property.agentName || property.contactName || 'CHAUDHAR AZHAR UNIPESSOAL LDA'}
+                      : property.agentName || property.contactName || 'CHAUDHARY AZHAR UNIPESSOAL LDA'}
                   </p>
                   <p className="text-xs text-[#777777] truncate">
                     {property.isDemo ? t('No advisor assigned') : property.agentDesignation || t('Listing Advisor')}
@@ -683,11 +661,7 @@ export function PropertyDetailPage() {
 
               <div className="mt-6">
                 <h2 className="text-base font-bold text-[#111111]">{t('Send Property Inquiry')}</h2>
-                {property.isDemo ? (
-                  <p className="mt-3 rounded-md border border-[#EAEAEA] bg-[#F8F8F6] p-4 text-sm text-[#777777]">
-                    {t('Inquiries are disabled for fictional demonstration listings.')}
-                  </p>
-                ) : inqSent ? (
+                {inqSent ? (
                   <div className="anim-fade-up mt-3 rounded-md border border-[#219653]/30 bg-[#219653]/5 p-4 text-sm text-[#111111]">
                     {t('Thank you! Your inquiry has been sent to our team about this property.')}
                     {whatsappFallbackUrl && (

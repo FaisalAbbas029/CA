@@ -19,7 +19,7 @@ export function BlogPage() {
     description:
       slug && activePost
         ? activePost.excerpt || activePost.title
-        : 'Read property buying guides, leasing checklists, and real estate insights from CHAUDHAR AZHAR UNIPESSOAL LDA.',
+        : 'Read property buying guides, leasing checklists, and real estate insights from CHAUDHARY AZHAR UNIPESSOAL LDA.',
     image: slug && activePost ? activePost.coverImageUrl || null : null,
     type: slug && activePost ? 'article' : 'website',
   });

@@ -38,8 +38,8 @@ export async function sendEmailNotification(payload: OutboundEmailPayload): Prom
       html: payload.html,
     });
     return { sent: true };
-  } catch (error) {
-    console.error('SMTP notification send failed:', error);
+  } catch {
+    console.error('SMTP notification send failed.');
     return { sent: false, reason: 'Email transport error' };
   }
 }

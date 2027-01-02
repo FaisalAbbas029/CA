@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bath, BedDouble, ExternalLink, MapPin, Maximize2 } from 'lucide-react';
+import { useTranslation } from '../context/LocaleContext';
 import type { PropertySummary } from '../types';
-import { formatArea, formatCurrency, statusLabel } from '../utils/propertyMath';
+import { formatArea, statusLabel } from '../utils/propertyMath';
 import { SafeImage } from './SafeImage';
 
 interface PropertyMapDiscoveryProps {
@@ -18,6 +19,7 @@ interface PlottedProperty {
 }
 
 export function PropertyMapDiscovery({ properties }: PropertyMapDiscoveryProps) {
+  const { t } = useTranslation();
   const geoProperties = useMemo(() => {
     const valid = properties
       .map((p) => {
@@ -114,7 +116,7 @@ export function PropertyMapDiscovery({ properties }: PropertyMapDiscoveryProps) 
                   key={item.property.id}
                   type="button"
                   onClick={() => setSelectedId(item.property.id)}
-                  aria-label={`Select ${item.property.title} at ${formatCurrency(item.property.price, item.property.currency)}`}
+                  aria-label={`Select ${item.property.title}`}
                   style={{ left: `${item.xPercent}%`, top: `${item.yPercent}%` }}
                   className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-md border px-2 py-1 text-[10px] sm:px-2.5 sm:text-[11px] font-bold tabular-nums transition-all duration-200 cursor-pointer ${
                     isActive
@@ -124,7 +126,7 @@ export function PropertyMapDiscovery({ properties }: PropertyMapDiscoveryProps) 
                 >
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">
                     <MapPin className={`h-3 w-3 ${isActive ? 'text-[#111111]' : 'text-[#E4C76B]'}`} />
-                    {formatCurrency(item.property.price, item.property.currency)}
+                    {t('Coming Soon')}
                   </span>
                 </button>
               );
@@ -150,7 +152,7 @@ export function PropertyMapDiscovery({ properties }: PropertyMapDiscoveryProps) 
               <div className="flex flex-1 flex-col justify-between p-5">
                 <div>
                   <p className="text-xl font-extrabold text-[#111111] tabular-nums">
-                    {formatCurrency(selected.property.price, selected.property.currency)}
+                    {t('Coming Soon')}
                     {selected.property.listingType === 'rent' && (
                       <span className="ml-1 text-xs font-medium text-[#777777]">/ mo</span>
                     )}
@@ -228,7 +230,7 @@ export function PropertyMapDiscovery({ properties }: PropertyMapDiscoveryProps) 
               >
                 <p className="text-[11px] font-bold truncate max-w-[160px]">{item.property.title}</p>
                 <p className="text-[10px] opacity-80 tabular-nums">
-                  {formatCurrency(item.property.price, item.property.currency)}
+                  {t('Coming Soon')}
                 </p>
               </button>
             );

@@ -266,7 +266,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`CHAUDHAR AZHAR UNIPESSOAL LDA server listening on http://localhost:${PORT}`);
+    console.log(`CHAUDHARY AZHAR UNIPESSOAL LDA server listening on http://localhost:${PORT}`);
   });
 }
 
