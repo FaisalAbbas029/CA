@@ -16,7 +16,7 @@
   --color-danger: #DC3545;
 
   --font-sans: "Times New Roman", Times, serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: "Times New Roman", Times, serif;
 
   --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
 }
