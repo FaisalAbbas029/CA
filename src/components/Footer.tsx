@@ -98,7 +98,7 @@ export function Footer() {
               </li>
               <li className="flex items-start gap-2.5">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#C9A227]" />
-                <span>{t('Business hours awaiting confirmation')}</span>
+                <span>{t('Monday - Friday, 9 AM - 6 PM; weekends: Closed')}</span>
               </li>
               {brand?.googleBusinessProfileUrl && (
                 <li className="pt-1">

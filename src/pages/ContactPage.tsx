@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Clock, ExternalLink, Globe, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { Clock, ExternalLink, FileText, Globe, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { LocationMap } from '../components/LocationMap';
 import { Reveal } from '../components/Motion';
 import { useAuth } from '../context/AuthContext';
@@ -14,6 +14,16 @@ import {
 } from '../utils/inquiryMessage';
 import { buildWhatsAppUrl } from '../utils/propertyMath';
 import { useSeoMeta } from '../utils/seo';
+
+const BUSINESS_HOURS = [
+  { day: 'Saturday', hours: 'Closed' },
+  { day: 'Sunday', hours: 'Closed' },
+  { day: 'Monday', hours: '9 AM - 6 PM' },
+  { day: 'Tuesday', hours: '9 AM - 6 PM' },
+  { day: 'Wednesday', hours: '9 AM - 6 PM' },
+  { day: 'Thursday', hours: '9 AM - 6 PM' },
+  { day: 'Friday', hours: '9 AM - 6 PM' },
+] as const;
 
 export function ContactPage() {
   const { settings, user, notify } = useAuth();
@@ -111,7 +121,7 @@ export function ContactPage() {
       </Reveal>
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <Reveal className="lg:col-span-7" delayMs={60}>
+        <Reveal className="lg:col-span-7 lg:col-start-6" delayMs={60}>
           <div className="rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-6 sm:p-8">
             <h2 className="text-xl font-bold text-[#111111]">{t('Send a Message')}</h2>
             {submitted ? (
@@ -240,7 +250,7 @@ export function ContactPage() {
           </div>
         </Reveal>
 
-        <Reveal className="space-y-6 lg:col-span-5" delayMs={120}>
+        <Reveal className="space-y-6 lg:col-span-5 lg:col-start-1" delayMs={120}>
           <div className="rounded-lg border border-[#EAEAEA] bg-[#FFFFFF] p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#111111]">{siteName}</h2>
             <div className="flex items-start gap-3 text-sm text-[#111111]">
@@ -279,9 +289,21 @@ export function ContactPage() {
                 {contactEmail}
               </a>
             </div>
-            <div className="flex items-center gap-3 text-sm text-[#111111]">
-              <Clock className="h-5 w-5 shrink-0 text-[#C9A227]" />
-              <span className="text-[#777777] italic">{t('Business hours awaiting confirmation')}</span>
+            <div className="flex items-start gap-3 text-sm text-[#111111]">
+              <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#C9A227]" />
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold">{t('Business Hours')}</h3>
+                <dl className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-xs sm:text-sm">
+                  {BUSINESS_HOURS.map(({ day, hours }) => (
+                    <div key={day} className="contents">
+                      <dt>{t(day)}</dt>
+                      <dd className="text-end text-[#777777]" dir="ltr">
+                        {hours === 'Closed' ? t(hours) : hours}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </div>
             <div className="flex items-center gap-3 text-sm text-[#111111]">
               <Phone className="h-5 w-5 shrink-0 text-[#C9A227]" />
@@ -296,8 +318,11 @@ export function ContactPage() {
               </a>
             </div>
             <div className="flex items-start gap-3 text-sm text-[#111111]">
-              <ExternalLink className="mt-0.5 h-5 w-5 shrink-0 text-[#C9A227]" />
-              <span className="text-[#777777] italic">{t('Company license number awaiting client information')}</span>
+              <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[#C9A227]" />
+              <div>
+                <h3 className="font-semibold">{t('Company License Number')}</h3>
+                <p className="text-xs text-[#777777]">{t('Pending client information')}</p>
+              </div>
             </div>
             {brand?.websiteUrl && (
               <div className="flex items-center gap-3 text-sm text-[#111111]">
