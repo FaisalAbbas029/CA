@@ -69,6 +69,7 @@ export function HomePage() {
   });
 
   const [searchCat, setSearchCat] = useState('');
+  const [searchLocation, setSearchLocation] = useState('');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
 
@@ -141,6 +142,7 @@ export function HomePage() {
     e.preventDefault();
     const params = new URLSearchParams();
     if (searchCat) params.set('category', searchCat);
+    if (searchLocation.trim()) params.set('q', searchLocation.trim());
     if (minPrice) params.set('minPrice', minPrice);
     if (maxPrice) params.set('maxPrice', maxPrice);
     const query = params.toString();
@@ -300,8 +302,8 @@ export function HomePage() {
               {t('Find your next property')}
             </h2>
 
-            <div className="mt-4 sm:mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 xl:grid-cols-[minmax(220px,1fr)_minmax(300px,1.35fr)_minmax(160px,0.6fr)] xl:items-center">
-              <div className="min-w-0 sm:col-span-1 lg:col-span-5 xl:col-span-1">
+            <div className="mt-4 sm:mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 xl:grid-cols-[minmax(190px,0.9fr)_minmax(220px,1.1fr)_minmax(240px,1.2fr)_minmax(170px,0.8fr)] xl:items-center">
+              <div className="min-w-0 sm:col-span-1 lg:col-span-3 xl:col-span-1">
                 <label className="sr-only" htmlFor="hero-category">{t('Property Type')}</label>
                 <select
                   id="hero-category"
@@ -318,7 +320,25 @@ export function HomePage() {
                 </select>
               </div>
 
-              <div className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:col-span-1 lg:col-span-4 xl:col-span-1">
+              <div className="min-w-0 sm:col-span-1 lg:col-span-3 xl:col-span-1">
+                <label className="sr-only" htmlFor="hero-location">{t('Location or keyword')}</label>
+                <div className="relative">
+                  <MapPin
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]"
+                  />
+                  <input
+                    id="hero-location"
+                    type="text"
+                    value={searchLocation}
+                    onChange={(e) => setSearchLocation(e.target.value)}
+                    placeholder={t('Location or keyword')}
+                    className="w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] py-2.5 pl-9 pr-3 text-sm text-[#111111] placeholder:text-[#777777] focus:border-[#C9A227] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:col-span-1 lg:col-span-3 xl:col-span-1">
                 <div>
                   <label className="sr-only" htmlFor="hero-min">{t('Minimum Price')}</label>
                   <input
